@@ -17,9 +17,9 @@
       --base-font-size: 11.5px;
       --bg-void: #05060f;
       --bg-deep: #090c1c;
-      --bg-panel: rgba(10, 15, 34, 0.68);
-      --bg-card: rgba(12, 18, 42, 0.68);
-      --bg-input: rgba(6, 10, 24, 0.84);
+      --bg-panel: rgba(8, 13, 30, 0.58);
+      --bg-card: rgba(10, 16, 38, 0.54);
+      --bg-input: rgba(5, 9, 22, 0.78);
       --neon-cyan: #00f3ff;
       --neon-pink: #ff00c8;
       --neon-purple: #a855f7;
@@ -406,13 +406,13 @@
 
     .cyber-card {
       background: var(--bg-card);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
       border: 1px solid var(--border-cyan);
       border-radius: var(--radius-lg);
       padding: 12px;
       margin-bottom: 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
     .cyber-card.pink-accent { border-color: var(--border-pink); }
@@ -604,7 +604,7 @@
       line-height: 1.65;
       padding: 13px 12px;
       border-radius: var(--radius-md);
-      background: rgba(5, 8, 22, 0.86);
+      background: rgba(5, 8, 22, 0.58);
       border: 1px solid rgba(0, 243, 255, 0.25);
       margin-bottom: 10px;
       text-align: left;
@@ -1463,7 +1463,7 @@
             <button class="btn btn-sm btn-ghost" data-rarity="rainbow">🌈彩虹</button>
           </div>
           <div style="font-size: 0.78rem; color: var(--text-sub);">
-            打對單字即攻擊背景幾何 BOSS，連勝越高攻擊越強！在限定回合內擊破即可收錄至圖鑑，回合耗盡則逃逸不收錄。
+            打對單字即攻擊背景幾何機關 BOSS（連勝微幅增攻）。機率：白 68%・藍 22%・紫 7.5%・金 2%・紅 0.48%・🌈彩虹 0.02%！限定回合內擊破即收錄，逃逸則不收錄。
           </div>
           <div class="boss-codex-grid" id="bossCodexGrid"></div>
         </div>
@@ -3426,36 +3426,89 @@
       renderBossCodex(currentCodexFilter);
     }
 
-    // ==================== GEOMETRIC CYBER BOSS ENGINE & CODEX ====================
+    // ==================== GEOMETRIC CLOCKWORK BOSS ENGINE & 68-BOSS CODEX ====================
     const BOSS_RARITIES = [
-      { key: 'white',   rank: 1, label: '白', fullLabel: '白・普通', weight: 42, color: '#e2e8f0', glow: 'rgba(226,232,240,0.45)', hp: 45,  turns: 6,  xp: 20 },
-      { key: 'blue',    rank: 2, label: '藍', fullLabel: '藍・精良', weight: 26, color: '#38bdf8', glow: 'rgba(56,189,248,0.55)',  hp: 75,  turns: 8,  xp: 35 },
-      { key: 'purple',  rank: 3, label: '紫', fullLabel: '紫・史詩', weight: 16, color: '#c084fc', glow: 'rgba(192,132,252,0.6)',  hp: 115, turns: 10, xp: 60 },
-      { key: 'gold',    rank: 4, label: '金', fullLabel: '金・傳說', weight: 9,  color: '#facc15', glow: 'rgba(250,204,21,0.65)',  hp: 165, turns: 12, xp: 100 },
-      { key: 'red',     rank: 5, label: '紅', fullLabel: '紅・神話', weight: 5,  color: '#ff2a5f', glow: 'rgba(255,42,95,0.7)',    hp: 230, turns: 14, xp: 160 },
-      { key: 'rainbow', rank: 6, label: '🌈', fullLabel: '彩虹・幻世', weight: 2, color: '#00f3ff', glow: 'rgba(255,0,200,0.75)',   hp: 320, turns: 16, xp: 300 }
+      { key: 'white',   rank: 1, label: '白', fullLabel: '白・普通 (68%)',   weight: 68.00, color: '#e2e8f0', glow: 'rgba(226,232,240,0.5)',  hp: 90,   turns: 6,  xp: 25 },
+      { key: 'blue',    rank: 2, label: '藍', fullLabel: '藍・精良 (22%)',   weight: 22.00, color: '#38bdf8', glow: 'rgba(56,189,248,0.6)',   hp: 180,  turns: 9,  xp: 55 },
+      { key: 'purple',  rank: 3, label: '紫', fullLabel: '紫・史詩 (7.5%)',  weight: 7.50,  color: '#c084fc', glow: 'rgba(192,132,252,0.65)', hp: 320,  turns: 12, xp: 120 },
+      { key: 'gold',    rank: 4, label: '金', fullLabel: '金・傳說 (2%)',    weight: 2.00,  color: '#facc15', glow: 'rgba(250,204,21,0.72)',  hp: 560,  turns: 16, xp: 260 },
+      { key: 'red',     rank: 5, label: '紅', fullLabel: '紅・神話 (0.48%)', weight: 0.48,  color: '#ff2a5f', glow: 'rgba(255,42,95,0.78)',   hp: 920,  turns: 20, xp: 550 },
+      { key: 'rainbow', rank: 6, label: '🌈', fullLabel: '彩虹・幻世 (0.02%)', weight: 0.02, color: '#00f3ff', glow: 'rgba(255,0,200,0.85)',  hp: 1600, turns: 26, xp: 1500 }
     ];
     const RARITY_BY_KEY = Object.fromEntries(BOSS_RARITIES.map(r => [r.key, r]));
 
+    // 68 Distinct Geometric Clockwork Bosses (18 Original + 50 New)
     const BOSS_TYPES = [
-      { id: 'cube',    name: '立方體哨兵', code: 'CUBE-01' },
-      { id: 'prism',   name: '三角稜鏡',   code: 'PRISM-03' },
-      { id: 'hex',     name: '六芒矩陣',   code: 'HEX-06' },
-      { id: 'octa',    name: '八極核心',   code: 'OCTA-08' },
-      { id: 'orbit',   name: '星軌雙環',   code: 'ORBIT-X' },
-      { id: 'shard',   name: '碎晶方尖',   code: 'SHARD-V' },
-      { id: 'deca',    name: '十芒星核',   code: 'DECA-10' },
-      { id: 'gear',    name: '量子齒輪',   code: 'GEAR-Q' },
-      { id: 'vortex',  name: '漩渦奇點',   code: 'VORTEX-9' },
-      { id: 'gemini',  name: '雙子稜柱',   code: 'GEMINI-2' },
-      { id: 'hyper4d', name: '超維魔方',   code: 'HYPER-4D' },
-      { id: 'voideye', name: '虛空之眼',   code: 'VOID-EYE' },
-      { id: 'lotus',   name: '霓虹蓮華',   code: 'LOTUS-N' },
-      { id: 'nova',    name: '裂變十字',   code: 'NOVA-X' },
-      { id: 'astro',   name: '星界羅盤',   code: 'ASTRO-C' },
-      { id: 'ouro',    name: '矩陣巨蛇',   code: 'OURO-∞' },
-      { id: 'chrono',  name: '時空皇冠',   code: 'CHRONO-K' },
-      { id: 'omega',   name: '奇點神核',   code: 'OMEGA-Ω' }
+      // --- Original 18 ---
+      { id: 'cube',       name: '立方體哨兵', code: 'G-01', bp: { core: 'cube',     teeth: 12, sub: 4, pistons: 4, sides: 4,  tick: 1, spd: 0.7 } },
+      { id: 'prism',      name: '三角稜鏡',   code: 'G-02', bp: { core: 'prism',    teeth: 9,  sub: 3, pistons: 3, sides: 3,  tick: 0, spd: 0.8 } },
+      { id: 'hex',        name: '六芒矩陣',   code: 'G-03', bp: { core: 'hex',      teeth: 12, sub: 6, pistons: 6, sides: 6,  tick: 1, spd: 0.65 } },
+      { id: 'octa',       name: '八極核心',   code: 'G-04', bp: { core: 'octa',     teeth: 16, sub: 4, pistons: 8, sides: 8,  tick: 1, spd: 0.6 } },
+      { id: 'orbit',      name: '星軌雙環',   code: 'G-05', bp: { core: 'orbit',    teeth: 14, sub: 3, pistons: 0, sides: 6,  tick: 0, spd: 0.9 } },
+      { id: 'shard',      name: '碎晶方尖',   code: 'G-06', bp: { core: 'shard',    teeth: 8,  sub: 4, pistons: 8, sides: 8,  tick: 1, spd: 0.75 } },
+      { id: 'deca',       name: '十芒星核',   code: 'G-07', bp: { core: 'deca',     teeth: 20, sub: 5, pistons: 5, sides: 10, tick: 1, spd: 0.55 } },
+      { id: 'gear',       name: '量子齒輪',   code: 'G-08', bp: { core: 'gear',     teeth: 18, sub: 6, pistons: 4, sides: 12, tick: 1, spd: 0.85 } },
+      { id: 'vortex',     name: '漩渦奇點',   code: 'G-09', bp: { core: 'vortex',   teeth: 15, sub: 5, pistons: 0, sides: 5,  tick: 0, spd: 1.0 } },
+      { id: 'gemini',     name: '雙子稜柱',   code: 'G-10', bp: { core: 'gemini',   teeth: 10, sub: 2, pistons: 4, sides: 4,  tick: 0, spd: 0.95 } },
+      { id: 'hyper4d',    name: '超維魔方',   code: 'G-11', bp: { core: 'hyper4d',  teeth: 16, sub: 4, pistons: 4, sides: 4,  tick: 1, spd: 0.7 } },
+      { id: 'voideye',    name: '虛空之眼',   code: 'G-12', bp: { core: 'voideye',  teeth: 12, sub: 2, pistons: 6, sides: 3,  tick: 1, spd: 0.6 } },
+      { id: 'lotus',      name: '霓虹蓮華',   code: 'G-13', bp: { core: 'lotus',    teeth: 16, sub: 4, pistons: 8, sides: 8,  tick: 0, spd: 0.65 } },
+      { id: 'nova',       name: '裂變十字',   code: 'G-14', bp: { core: 'nova',     teeth: 8,  sub: 4, pistons: 4, sides: 4,  tick: 1, spd: 0.9 } },
+      { id: 'astro',      name: '星界羅盤',   code: 'G-15', bp: { core: 'astro',    teeth: 24, sub: 4, pistons: 8, sides: 8,  tick: 1, spd: 0.5 } },
+      { id: 'ouro',       name: '矩陣巨蛇',   code: 'G-16', bp: { core: 'ouro',     teeth: 14, sub: 2, pistons: 2, sides: 6,  tick: 0, spd: 0.8 } },
+      { id: 'chrono',     name: '時空皇冠',   code: 'G-17', bp: { core: 'chrono',   teeth: 12, sub: 6, pistons: 6, sides: 12, tick: 1, spd: 0.75 } },
+      { id: 'omega',      name: '奇點神核',   code: 'G-18', bp: { core: 'omega',    teeth: 24, sub: 6, pistons: 12,sides: 12, tick: 1, spd: 0.65 } },
+      // --- 50 Brand New Geometric Clockwork Bosses (G-19 ~ G-68) ---
+      { id: 'pendulum',   name: '鐘擺裁決者', code: 'G-19', bp: { core: 'pendulum', teeth: 16, sub: 2, pistons: 4, sides: 6,  tick: 1, spd: 0.85 } },
+      { id: 'turbine',    name: '渦輪風暴核', code: 'G-20', bp: { core: 'turbine',  teeth: 18, sub: 3, pistons: 6, sides: 6,  tick: 0, spd: 1.15 } },
+      { id: 'lattice',    name: '晶格穹頂',   code: 'G-21', bp: { core: 'lattice',  teeth: 12, sub: 4, pistons: 4, sides: 8,  tick: 1, spd: 0.55 } },
+      { id: 'reactor',    name: '核熔反應爐', code: 'G-22', bp: { core: 'reactor',  teeth: 15, sub: 3, pistons: 6, sides: 3,  tick: 1, spd: 0.9 } },
+      { id: 'penta_lock', name: '五芒機關鎖', code: 'G-23', bp: { core: 'deca',     teeth: 10, sub: 5, pistons: 5, sides: 5,  tick: 1, spd: 0.7 } },
+      { id: 'tri_vault',  name: '三極金庫輪', code: 'G-24', bp: { core: 'prism',    teeth: 18, sub: 3, pistons: 6, sides: 3,  tick: 1, spd: 0.6 } },
+      { id: 'cog_titan',  name: '巨齒機神',   code: 'G-25', bp: { core: 'gear',     teeth: 24, sub: 8, pistons: 8, sides: 8,  tick: 1, spd: 0.5 } },
+      { id: 'aegis_hex',  name: '六邊神盾',   code: 'G-26', bp: { core: 'hex',      teeth: 18, sub: 3, pistons: 6, sides: 6,  tick: 1, spd: 0.75 } },
+      { id: 'pulsar',     name: '脈衝星輪',   code: 'G-27', bp: { core: 'nova',     teeth: 16, sub: 4, pistons: 8, sides: 8,  tick: 0, spd: 1.05 } },
+      { id: 'eclipse',    name: '蝕日環儀',   code: 'G-28', bp: { core: 'voideye',  teeth: 20, sub: 4, pistons: 4, sides: 6,  tick: 1, spd: 0.55 } },
+      { id: 'tesseract2', name: '摺疊超立方', code: 'G-29', bp: { core: 'hyper4d',  teeth: 12, sub: 6, pistons: 8, sides: 4,  tick: 0, spd: 0.9 } },
+      { id: 'helix_core', name: '螺旋齒軸',   code: 'G-30', bp: { core: 'vortex',   teeth: 12, sub: 4, pistons: 4, sides: 6,  tick: 1, spd: 0.85 } },
+      { id: 'gyro_01',    name: '陀螺儀衛兵', code: 'G-31', bp: { core: 'orbit',    teeth: 18, sub: 6, pistons: 4, sides: 4,  tick: 1, spd: 0.95 } },
+      { id: 'obsidian_x', name: '黑曜十字輪', code: 'G-32', bp: { core: 'nova',     teeth: 12, sub: 4, pistons: 4, sides: 4,  tick: 1, spd: 0.7 } },
+      { id: 'shuriken',   name: '電馭手裡劍', code: 'G-33', bp: { core: 'turbine',  teeth: 8,  sub: 4, pistons: 4, sides: 4,  tick: 0, spd: 1.25 } },
+      { id: 'sextant',    name: '星海六分儀', code: 'G-34', bp: { core: 'astro',    teeth: 18, sub: 6, pistons: 6, sides: 6,  tick: 1, spd: 0.6 } },
+      { id: 'bifrost',    name: '虹橋傳送環', code: 'G-35', bp: { core: 'lotus',    teeth: 24, sub: 6, pistons: 6, sides: 6,  tick: 0, spd: 0.8 } },
+      { id: 'monolith',   name: '方尖碑機關', code: 'G-36', bp: { core: 'cube',     teeth: 8,  sub: 2, pistons: 4, sides: 4,  tick: 1, spd: 0.5 } },
+      { id: 'kaleido',    name: '萬花筒核心', code: 'G-37', bp: { core: 'omega',    teeth: 16, sub: 8, pistons: 8, sides: 8,  tick: 0, spd: 0.75 } },
+      { id: 'ratchet',    name: '棘輪制動核', code: 'G-38', bp: { core: 'gear',     teeth: 22, sub: 5, pistons: 5, sides: 5,  tick: 1, spd: 1.0 } },
+      { id: 'mirror_box', name: '鏡像折射盒', code: 'G-39', bp: { core: 'lattice',  teeth: 16, sub: 4, pistons: 8, sides: 4,  tick: 1, spd: 0.65 } },
+      { id: 'spark_coil', name: '特斯拉線圈', code: 'G-40', bp: { core: 'reactor',  teeth: 20, sub: 4, pistons: 8, sides: 8,  tick: 0, spd: 1.1 } },
+      { id: 'triad_saw',  name: '三刃鋸齒盤', code: 'G-41', bp: { core: 'turbine',  teeth: 9,  sub: 3, pistons: 3, sides: 3,  tick: 1, spd: 1.2 } },
+      { id: 'infinity_g', name: '莫比烏斯環', code: 'G-42', bp: { core: 'ouro',     teeth: 16, sub: 4, pistons: 4, sides: 8,  tick: 0, spd: 0.85 } },
+      { id: 'crown_gear', name: '王冠齒輪組', code: 'G-43', bp: { core: 'chrono',   teeth: 20, sub: 5, pistons: 10,sides: 10, tick: 1, spd: 0.65 } },
+      { id: 'diamond_v',  name: '鑽石矩陣核', code: 'G-44', bp: { core: 'gemini',   teeth: 12, sub: 4, pistons: 4, sides: 4,  tick: 1, spd: 0.8 } },
+      { id: 'hepta_star', name: '七曜魔星',   code: 'G-45', bp: { core: 'deca',     teeth: 14, sub: 7, pistons: 7, sides: 7,  tick: 1, spd: 0.6 } },
+      { id: 'nona_ring',  name: '九重封印輪', code: 'G-46', bp: { core: 'octa',     teeth: 18, sub: 3, pistons: 9, sides: 9,  tick: 1, spd: 0.55 } },
+      { id: 'cyclone_8',  name: '八翼氣旋機', code: 'G-47', bp: { core: 'vortex',   teeth: 16, sub: 4, pistons: 8, sides: 8,  tick: 0, spd: 1.1 } },
+      { id: 'iris_scan',  name: '虹膜掃描機', code: 'G-48', bp: { core: 'voideye',  teeth: 24, sub: 6, pistons: 6, sides: 6,  tick: 1, spd: 0.7 } },
+      { id: 'quartz_9',   name: '石英振盪器', code: 'G-49', bp: { core: 'shard',    teeth: 12, sub: 6, pistons: 6, sides: 6,  tick: 1, spd: 0.9 } },
+      { id: 'sundial',    name: '日晷指針輪', code: 'G-50', bp: { core: 'chrono',   teeth: 24, sub: 4, pistons: 12,sides: 12, tick: 1, spd: 0.45 } },
+      { id: 'plasma_pod', name: '電漿約束艙', code: 'G-51', bp: { core: 'reactor',  teeth: 12, sub: 6, pistons: 6, sides: 6,  tick: 0, spd: 1.0 } },
+      { id: 'spider_web', name: '蛛網幾何核', code: 'G-52', bp: { core: 'lattice',  teeth: 16, sub: 8, pistons: 8, sides: 8,  tick: 1, spd: 0.5 } },
+      { id: 'twin_cog',   name: '雙生咬合輪', code: 'G-53', bp: { core: 'gemini',   teeth: 18, sub: 6, pistons: 4, sides: 6,  tick: 1, spd: 0.9 } },
+      { id: 'aether_fl',  name: '以太花瓣輪', code: 'G-54', bp: { core: 'lotus',    teeth: 12, sub: 6, pistons: 6, sides: 6,  tick: 0, spd: 0.75 } },
+      { id: 'flux_gate',  name: '通量閘門核', code: 'G-55', bp: { core: 'cube',     teeth: 20, sub: 4, pistons: 8, sides: 4,  tick: 1, spd: 0.8 } },
+      { id: 'pend_x',     name: '雙擺共振器', code: 'G-56', bp: { core: 'pendulum', teeth: 12, sub: 4, pistons: 6, sides: 4,  tick: 1, spd: 0.95 } },
+      { id: 'star_forge', name: '鑄星熔爐輪', code: 'G-57', bp: { core: 'deca',     teeth: 24, sub: 6, pistons: 6, sides: 12, tick: 1, spd: 0.65 } },
+      { id: 'prism_six',  name: '六向分光稜', code: 'G-58', bp: { core: 'prism',    teeth: 12, sub: 6, pistons: 6, sides: 6,  tick: 0, spd: 0.85 } },
+      { id: 'orbit_x9',   name: '九軌行星儀', code: 'G-59', bp: { core: 'orbit',    teeth: 18, sub: 4, pistons: 6, sides: 9,  tick: 1, spd: 0.7 } },
+      { id: 'cyber_rose', name: '賽博薔薇輪', code: 'G-60', bp: { core: 'lotus',    teeth: 20, sub: 5, pistons: 10,sides: 10, tick: 0, spd: 0.7 } },
+      { id: 'blade_ring', name: '環刃切割機', code: 'G-61', bp: { core: 'shard',    teeth: 16, sub: 4, pistons: 8, sides: 8,  tick: 1, spd: 1.05 } },
+      { id: 'nexus_core', name: '中樞神經核', code: 'G-62', bp: { core: 'reactor',  teeth: 18, sub: 6, pistons: 6, sides: 6,  tick: 1, spd: 0.8 } },
+      { id: 'astral_key', name: '星鑰機關盤', code: 'G-63', bp: { core: 'astro',    teeth: 16, sub: 4, pistons: 4, sides: 8,  tick: 1, spd: 0.75 } },
+      { id: 'hyper_oct',  name: '超八面機關', code: 'G-64', bp: { core: 'octa',     teeth: 24, sub: 8, pistons: 8, sides: 8,  tick: 1, spd: 0.6 } },
+      { id: 'void_serp',  name: '虛空蛇環',   code: 'G-65', bp: { core: 'ouro',     teeth: 20, sub: 4, pistons: 6, sides: 10, tick: 0, spd: 0.9 } },
+      { id: 'nova_12',    name: '十二星爆核', code: 'G-66', bp: { core: 'nova',     teeth: 24, sub: 6, pistons: 12,sides: 12, tick: 1, spd: 0.8 } },
+      { id: 'zenith_4d',  name: '天頂四維輪', code: 'G-67', bp: { core: 'hyper4d',  teeth: 20, sub: 8, pistons: 8, sides: 8,  tick: 1, spd: 0.75 } },
+      { id: 'aion_zero',  name: '永恆零號機', code: 'G-68', bp: { core: 'omega',    teeth: 28, sub: 8, pistons: 12,sides: 12, tick: 1, spd: 0.7 } }
     ];
     const BOSS_BY_ID = Object.fromEntries(BOSS_TYPES.map(b => [b.id, b]));
 
@@ -3494,9 +3547,10 @@
       updateBossMiniHud();
     }
 
+    // Lowered combo bonus: +10% per streak (still rewards streaks without trivializing rare bosses)
     function calcBossAttack(combo) {
       const c = Math.max(1, combo || 1);
-      return Math.round(15 * (1 + (c - 1) * 0.28));
+      return Math.round(15 * (1 + (c - 1) * 0.10));
     }
 
     function triggerBossParticles(count, color, speed = 4) {
