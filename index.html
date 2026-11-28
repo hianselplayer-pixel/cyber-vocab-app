@@ -2728,18 +2728,35 @@
       box.querySelectorAll('.act-scope-rename').forEach(b => {
         b.onclick = () => {
           const oldName = b.dataset.cat;
-          const newName = (prompt(`將範圍「${oldName}」重新命名為：`, oldName) || '').trim();
-          if (!newName || newName === oldName) return;
-          state.vocab.forEach(v => {
-            if (v.category === oldName) v.category = newName;
-          });
-          if (state.quiz.category === oldName) state.quiz.category = newName;
-          saveVocab();
-          populateCategoryDropdowns();
-          rebuildQuizDeck(true);
-          renderVocabManager();
-          renderScopeManager();
-          showToast(`✏️ 已將範圍改名為「${newName}」`, 'success');
+          const card = b.closest('.vocab-item');
+          if (!card || card.querySelector('.scope-rename-row')) return;
+          const row = document.createElement('div');
+          row.className = 'field-row scope-rename-row';
+          row.style.marginTop = '6px';
+          row.innerHTML = `
+            <input type="text" class="input" value="${escHtml(oldName)}" style="flex:1; min-width:130px; padding:6px 9px;" />
+            <button class="btn btn-sm btn-primary act-rn-save">確定</button>
+            <button class="btn btn-sm btn-ghost act-rn-cancel">取消</button>
+          `;
+          card.appendChild(row);
+          const inp = row.querySelector('input');
+          inp.focus();
+          inp.select();
+          row.querySelector('.act-rn-cancel').onclick = () => row.remove();
+          const doSave = () => {
+            const newName = inp.value.trim();
+            if (!newName || newName === oldName) { row.remove(); return; }
+            state.vocab.forEach(v => { if (v.category === oldName) v.category = newName; });
+            if (state.quiz.category === oldName) state.quiz.category = newName;
+            saveVocab();
+            populateCategoryDropdowns();
+            rebuildQuizDeck(true);
+            renderVocabManager();
+            renderScopeManager();
+            showToast(`✏️ 已將範圍改名為「${newName}」`, 'success');
+          };
+          row.querySelector('.act-rn-save').onclick = doSave;
+          inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSave(); });
         };
       });
 
