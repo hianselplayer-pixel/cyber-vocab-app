@@ -2652,25 +2652,24 @@
       document.getElementById('btnQuizNext').onclick = nextQuestion;
     }
 
-    // --- MODE 4 (Bonus): Listening & Spelling ---
+    // --- MODE 4 (Bonus): Listening & Spelling (Clean Question Focus) ---
     function renderListenMode(arena, item) {
       arena.innerHTML = `
-        <div class="mc-word-display">
-          <div class="badge pink" style="margin-bottom: 10px;">🎧 聽力拼字特訓 // ${escHtml(item.category)}</div>
-          <div style="font-size: 20px; font-weight: 800; color: var(--neon-yellow); margin-bottom: 14px;">
+        <div class="mc-word-display" style="padding: 10px;">
+          <div style="font-size: 1.15rem; font-weight: 800; color: var(--neon-yellow); margin-bottom: 8px;">
             ${escHtml(item.meaning)}
           </div>
           <div class="field-row" style="justify-content: center;">
-            <button class="btn btn-primary" id="btnListenNormal">🔊 播放單字</button>
-            <button class="btn btn-ghost" id="btnListenSlow">🐢 慢速播放</button>
-            <button class="btn btn-ghost" id="btnListenSent">🗣️ 播放例句</button>
+            <button class="btn btn-sm btn-primary" id="btnListenNormal">🔊 單字</button>
+            <button class="btn btn-sm btn-ghost" id="btnListenSlow">🐢 慢速</button>
+            <button class="btn btn-sm btn-ghost" id="btnListenSent">🗣️ 例句</button>
           </div>
         </div>
 
         <div class="cloze-input-group">
-          <input type="text" id="listenInput" class="input cloze-input" placeholder="聽音拼出完整英文單字（或輸入 1 跳過）" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+          <input type="text" id="listenInput" class="input cloze-input" placeholder="聽音拼字（1 跳過）" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
           <div class="cloze-btn-row" id="listenActionRow">
-            <button class="btn btn-primary" id="btnListenSubmit">✅ 確認拼字</button>
+            <button class="btn btn-primary" id="btnListenSubmit">✅ 送出</button>
             <button class="btn btn-yellow" id="btnListenSkip">⏭️ 跳過 (1)</button>
           </div>
         </div>
