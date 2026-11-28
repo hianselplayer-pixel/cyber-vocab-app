@@ -1,0 +1,114 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structure
+// for the CyberVocab application (Standard Cloud Firestore):
+//
+// Collection Path: /users/{userId}/saves
+// Document ID: main (single fixed cloud save document per user)
+// Access Control:
+//   - Authenticated owner only (request.auth.uid == userId) for get, create, update, delete.
+//   - List operations on /users and /users/{userId}/saves are denied.
+//   - All other collections, documents, and subcollections are denied by default.
+//
+// Fields (strict schema via hasOnly + hasAll — no extraneous fields allowed):
+//   - payload:   string (required, 1..900000 chars)
+//                JSON-serialized vocab, stats, bossCodex, and session state.
+//   - updatedAt: number (int or float, required, > 0 and <= 9007199254740991)
+//                Client Unix epoch timestamp (ms) of the last save.
+//   - version:   int (required, 1..100)
+//                Save schema version number.
+//   - device:    string (required, 1..120 chars)
+//                Device identifier/label that produced the save.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Verify the request comes from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Verify the authenticated user matches the path owner userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify the incoming document contains ONLY the allowed keys
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Verify the incoming document contains ALL required keys
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Verify a string field's type and inclusive character length bounds
+    function validStringLength(value, minLen, maxLen) {
+      return value is string &&
+        value.size() >= minLen &&
+        value.size() <= maxLen;
+    }
+
+    // Verify a numeric field is strictly positive and finite (within JS safe integer ceiling)
+    function isPositiveNumber(value) {
+      return value is number &&
+        value > 0 &&
+        value <= 9007199254740991;
+    }
+
+    // Verify an integer field is within inclusive bounds
+    function isValidIntRange(value, minVal, maxVal) {
+      return value is int &&
+        value >= minVal &&
+        value <= maxVal;
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidSaveDocument(data) {
+      let allowedFields = ['payload', 'updatedAt', 'version', 'device'];
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, allowedFields) &&
+        validStringLength(data.payload, 1, 900000) &&
+        isPositiveNumber(data.updatedAt) &&
+        isValidIntRange(data.version, 1, 100) &&
+        validStringLength(data.device, 1, 120);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Deny direct reads, listings, and writes on /users and /users/{userId}
+      allow read, write: if false;
+
+      // Single per-user cloud save document: /users/{userId}/saves/main
+      match /saves/main {
+        allow get: if isOwner(userId);
+        allow list: if false;
+        allow create: if isOwner(userId) && isValidSaveDocument(request.resource.data);
+        allow update: if isOwner(userId) && isValidSaveDocument(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Default deny for all other collections and document paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
