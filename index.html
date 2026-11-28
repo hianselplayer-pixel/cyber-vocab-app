@@ -4932,6 +4932,22 @@
       const quickSetBtn = document.getElementById('btnQuickSettings');
       if (quickSetBtn) quickSetBtn.onclick = () => switchTab('settings');
 
+      const hudAccBtn = document.getElementById('btnHudAccount');
+      if (hudAccBtn) {
+        hudAccBtn.onclick = () => {
+          switchTab('settings');
+          const d = document.getElementById('cloudAccountDetails');
+          if (d) d.open = true;
+        };
+      }
+
+      const btnGSignIn = document.getElementById('btnGoogleSignIn');
+      if (btnGSignIn) btnGSignIn.onclick = triggerGoogleSignIn;
+      const btnGSignOut = document.getElementById('btnGoogleSignOut');
+      if (btnGSignOut) btnGSignOut.onclick = triggerGoogleSignOut;
+      const btnCSync = document.getElementById('btnCloudSyncNow');
+      if (btnCSync) btnCSync.onclick = pullCloudSaveNow;
+
       document.getElementById('btnSoundToggle').onclick = () => {
         state.stats.soundOn = !state.stats.soundOn;
         saveStats();
@@ -5453,6 +5469,7 @@
       bossCleanupFn = initBossEngine();
       restoreQuizSession();
       renderBossCodex('all');
+      initCloudSync();
       if (newlyMergedCount > 0) {
         showToast(`⚡ 題庫已累計新增 ${newlyMergedCount} 字（答題記錄完整保留）`, 'success');
       }
