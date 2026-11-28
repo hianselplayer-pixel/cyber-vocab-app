@@ -3790,8 +3790,8 @@
       const strokeCol = hitFlash > 0.25 ? '#ffffff' : color;
       ctx.strokeStyle = strokeCol;
       ctx.fillStyle = strokeCol;
-      ctx.lineWidth = Math.max(1.3, R * 0.019);
-      ctx.shadowBlur = Math.min(34, R * 0.28);
+      ctx.lineWidth = Math.max(1.8, R * 0.023);
+      ctx.shadowBlur = Math.min(38, R * 0.32);
       ctx.shadowColor = strokeCol;
 
       // Dark silhouette glow core
@@ -4203,29 +4203,42 @@
         bossFx.fadeOut *= 0.92;
         bossFx.beamLife *= 0.84;
 
-        // Place Boss prominently in the LOWER HALF of the Quiz screen so player clearly sees what they are fighting!
+        // Massive Imposing Boss centered right inside the lower Boss Viewport Frame (and towering behind the frosted card!)
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        const driftX = onQuizTab ? Math.sin(t * 0.85) * (w * 0.085) : 0;
-        const driftY = Math.sin(t * 1.55) * (h * 0.022);
-        const baseR = onQuizTab ? Math.min(w * 0.26, h * 0.165) : Math.min(w, h) * 0.28;
-        const pulseR = baseR * (1 + Math.sin(t * (enraged ? 3.5 : 2.0)) * 0.04);
+        const vpEl = onQuizTab ? document.getElementById('bossViewportFrame') : null;
+        const vpRect = vpEl ? vpEl.getBoundingClientRect() : null;
+        const hasVisibleVp = !!(vpRect && vpRect.height > 40 && vpRect.top < window.innerHeight && vpRect.bottom > 40);
+
+        const driftX = onQuizTab ? Math.sin(t * 0.85) * (w * 0.07) : 0;
+        const driftY = Math.sin(t * 1.55) * (h * 0.018);
+
+        // HUGE imposing scale for real boss pressure!
+        const baseR = onQuizTab
+          ? Math.min(w * 0.41, h * 0.27)
+          : Math.min(w, h) * 0.36;
+        const pulseR = baseR * (1 + Math.sin(t * (enraged ? 3.6 : 2.0)) * 0.045);
+
         const cx = w * 0.5 + driftX + shakeX;
-        const cy = (onQuizTab ? h * 0.72 : h * 0.45) + driftY + bossFx.knockY + shakeY;
+        const anchorY = hasVisibleVp
+          ? ((vpRect.top + vpRect.height * 0.42) * dpr)
+          : (onQuizTab ? h * 0.64 : h * 0.48);
+        const cy = anchorY + driftY + bossFx.knockY + shakeY;
         bossFx.lastCx = cx;
         bossFx.lastCy = cy;
 
         // Holographic Battle Stage Radar Ring beneath Boss on Quiz Tab
         if (onQuizTab) {
+          const floorY = hasVisibleVp ? ((vpRect.bottom - 24) * dpr) : (h * 0.85);
           ctx.save();
           ctx.strokeStyle = primary;
-          ctx.globalAlpha = 0.26;
-          ctx.lineWidth = 1.4 * dpr;
+          ctx.globalAlpha = 0.34;
+          ctx.lineWidth = 1.6 * dpr;
           ctx.beginPath();
-          ctx.ellipse(w * 0.5, h * 0.84, baseR * 1.35, baseR * 0.24, 0, 0, Math.PI * 2);
+          ctx.ellipse(w * 0.5, floorY, baseR * 1.12, baseR * 0.18, 0, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.globalAlpha = 0.16;
+          ctx.globalAlpha = 0.2;
           ctx.beginPath();
-          ctx.ellipse(w * 0.5, h * 0.84, baseR * 0.82, baseR * 0.14, 0, 0, Math.PI * 2);
+          ctx.ellipse(w * 0.5, floorY, baseR * 0.68, baseR * 0.11, 0, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
@@ -4235,35 +4248,38 @@
           ctx.save();
           ctx.strokeStyle = bossFx.beamColor;
           ctx.shadowColor = bossFx.beamColor;
-          ctx.shadowBlur = 18;
-          ctx.globalAlpha = bossFx.beamLife * 0.9;
-          ctx.lineWidth = (4 + bossFx.beamLife * 6) * dpr;
+          ctx.shadowBlur = 22;
+          ctx.globalAlpha = bossFx.beamLife * 0.95;
+          ctx.lineWidth = (5 + bossFx.beamLife * 8) * dpr;
           ctx.beginPath();
-          ctx.moveTo(w * 0.5, h * 0.28);
+          ctx.moveTo(w * 0.5, h * 0.22);
           ctx.lineTo(cx, cy);
           ctx.stroke();
           ctx.restore();
         }
 
-        // Draw Animated Multi-Part Geometric Clockwork Boss
+        // Draw Massive Animated Multi-Part Geometric Clockwork Boss
         ctx.save();
-        const targetAlpha = onQuizTab ? 0.92 : 0.22;
-        ctx.globalAlpha = Math.max(0.14, targetAlpha - bossFx.fadeOut * 0.5);
+        const targetAlpha = onQuizTab ? 0.96 : 0.26;
+        ctx.globalAlpha = Math.max(0.16, targetAlpha - bossFx.fadeOut * 0.55);
         drawGeometryBoss(ctx, cx, cy, pulseR, b.id, primary, secondary, t, bossFx.hitFlash, enraged);
         ctx.restore();
 
-        // Clear Boss Nameplate directly beneath Boss on Lower Half (so player knows exactly what Boss they're fighting!)
+        // Clear Boss Nameplate right at the bottom of the Boss Viewport
         if (onQuizTab) {
           ctx.save();
-          const fontSize = Math.max(11, Math.round(12.5 * dpr));
-          ctx.font = `800 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, sans-serif`;
+          const fontSize = Math.max(12, Math.round(13.5 * dpr));
+          ctx.font = `900 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, sans-serif`;
           ctx.textAlign = 'center';
           ctx.fillStyle = primary;
           ctx.shadowColor = primary;
-          ctx.shadowBlur = 10;
-          ctx.globalAlpha = 0.92;
-          const statusTag = enraged ? ' 🔥狂暴' : '';
-          ctx.fillText(`[${tier.label}] ${meta.name} (${meta.code})${statusTag}`, w * 0.5, Math.min(h - 62 * dpr, cy + pulseR * 1.36));
+          ctx.shadowBlur = 12;
+          ctx.globalAlpha = 0.98;
+          const statusTag = enraged ? ' 🔥狂暴型態' : '';
+          const labelY = hasVisibleVp
+            ? Math.min(h - 58 * dpr, (vpRect.bottom - 10) * dpr)
+            : Math.min(h - 60 * dpr, cy + pulseR * 1.15);
+          ctx.fillText(`[${tier.label}] ${meta.name} (${meta.code})${statusTag}`, w * 0.5, labelY);
           ctx.restore();
         }
 
