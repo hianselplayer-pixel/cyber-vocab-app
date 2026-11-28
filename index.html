@@ -348,7 +348,7 @@
       max-width: 960px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       height: var(--nav-height);
     }
 
@@ -1214,86 +1214,93 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: 題庫管理 ==================== -->
+    <!-- ==================== TAB 2: 題庫與範圍編輯 (2合1 含批量匯入) ==================== -->
     <section id="tab-manage" class="tab-section">
-      <div class="cyber-card">
-        <div class="section-title">
-          <span>📚 題庫管理中心 (<span id="manageCount">0</span> 筆)</span>
-          <button class="btn btn-sm btn-primary" id="btnAddWord">➕ 新增單字</button>
-        </div>
-
-        <div class="field-row" style="margin-bottom: 8px;">
-          <input type="search" id="manageSearch" class="input" placeholder="🔍 搜尋單字、中文翻譯或例句..." style="flex: 2; min-width: 170px;" />
-          <select id="manageCategoryFilter" class="select" style="flex: 1; min-width: 135px;"></select>
-        </div>
-
-        <details class="settings-details" style="margin-bottom: 8px;">
-          <summary class="settings-summary" style="padding: 8px 11px; font-size: 0.88rem;">🧰 題庫匯出、補回與清空工具</summary>
-          <div class="settings-body" style="padding: 9px;">
-            <div class="field-row">
-              <button class="btn btn-sm btn-ghost" id="btnExportCurrentCsv">📤 匯出 CSV</button>
-              <button class="btn btn-sm btn-ghost" id="btnExportCurrentJson">📤 匯出 JSON</button>
-              <button class="btn btn-sm btn-green" id="btnResetDefault" title="將缺少的內建單字累計補回，不會刪除您的自訂單字">➕ 補回內建題庫</button>
-              <button class="btn btn-sm btn-danger" id="btnDeleteCategoryWords" title="刪除目前篩選範圍的所有單字">🗑️ 清空此範圍</button>
-            </div>
-          </div>
-        </details>
-
-        <div class="vocab-list" id="vocabList"></div>
+      <!-- 2-in-1 Sub-tab Switcher -->
+      <div class="mode-pills" id="manageSubPills" style="grid-template-columns: 1fr 1fr; margin-bottom: 10px;">
+        <button class="mode-pill active" data-sub="words">✏️ 編輯題目</button>
+        <button class="mode-pill" data-sub="scopes">📁 編輯範圍</button>
       </div>
-    </section>
 
-    <!-- ==================== TAB 3: 批量匯入 ==================== -->
-    <section id="tab-import" class="tab-section">
-      <details class="settings-details">
-        <summary class="settings-summary">📄 1. 標準空白範本下載 (CSV / JSON)</summary>
-        <div class="settings-body">
-          <p style="font-size: 0.86rem; color: var(--text-sub); margin: 0;">
-            下載空白範本填寫後再上傳（CSV 含 UTF-8 BOM，手機與 Excel 開啟不亂碼）：
-          </p>
-          <div class="field-row">
-            <button class="btn btn-sm btn-green" id="btnDownloadCsvTpl">📥 下載空白 CSV 範本</button>
-            <button class="btn btn-sm btn-primary" id="btnDownloadJsonTpl">📥 下載空白 JSON 範本</button>
+      <!-- SUB 1: 編輯題目 + 批量匯入 -->
+      <div id="subManageWords">
+        <div class="cyber-card">
+          <div class="section-title">
+            <span>✏️ 編輯題目 (<span id="manageCount">0</span> 筆)</span>
+            <button class="btn btn-sm btn-primary" id="btnAddWord">➕ 新增單字</button>
           </div>
-        </div>
-      </details>
 
-      <details class="settings-details">
-        <summary class="settings-summary">📂 2. 上傳檔案匯入 (CSV / JSON / TXT)</summary>
-        <div class="settings-body">
-          <div class="dropzone" id="fileDropzone">
-            <div style="font-size: 24px; margin-bottom: 4px;">🛸</div>
-            <div style="font-weight: 800; color: var(--neon-cyan); margin-bottom: 3px;">點擊選擇檔案，或拖曳至此處</div>
-            <div style="font-size: 0.82rem; color: var(--text-sub);">支援 .csv、.json、.txt（累計匯入，原題庫不會消失）</div>
-            <input type="file" id="fileImportInput" accept=".csv,.json,.txt,text/plain,application/json,text/csv" style="display: none;" />
+          <div class="field-row" style="margin-bottom: 8px;">
+            <input type="search" id="manageSearch" class="input" placeholder="🔍 搜尋單字、中文或例句..." style="flex: 2; min-width: 160px;" />
+            <select id="manageCategoryFilter" class="select" style="flex: 1; min-width: 130px;"></select>
           </div>
-        </div>
-      </details>
 
-      <details class="settings-details pink-accent">
-        <summary class="settings-summary" style="color: #ff8ae8;">⚡ 3. 多行文字框快速批次貼上</summary>
-        <div class="settings-body">
-          <div class="field-row" style="justify-content: space-between;">
-            <span style="font-size: 0.82rem; color: var(--text-sub);">格式：<code style="color: var(--neon-yellow);">單字 | 中文 | 例句 | 範圍</code></span>
-            <button class="btn btn-sm btn-ghost" id="btnFillPasteDemo">✨ 填入範例</button>
-          </div>
-          <div class="form-group" style="margin-bottom: 0;">
-            <label class="form-label" for="pasteDefaultCat">未指定範圍時的預設分類名稱：</label>
-            <input type="text" id="pasteDefaultCat" class="input" value="自訂特訓單字" />
-          </div>
-          <textarea id="batchPasteArea" class="textarea" placeholder="quantum | (n.) 量子 | Scientists are building a quantum computer. | 科技進階&#10;resilient | (adj.) 有韌性的 | She stayed resilient during the crisis. | 核心進階"></textarea>
-          <div class="field-row" style="justify-content: space-between;">
-            <label class="toggle-label">
-              <input type="checkbox" id="chkOverwriteDup" checked />
-              重複單字時更新內容（新單字一律累計加入）
-            </label>
-            <div class="field-row">
-              <button class="btn btn-ghost btn-sm" id="btnClearPaste">清除</button>
-              <button class="btn btn-sm btn-pink" id="btnRunBatchPaste">🚀 立即批次匯入</button>
+          <!-- 折疊子項：批量匯入與範本 -->
+          <details class="settings-details pink-accent" style="margin-bottom: 8px;">
+            <summary class="settings-summary" style="padding: 8px 11px; font-size: 0.88rem; color: #ff8ae8;">📥 批量匯入與範本下載 (CSV / JSON / 貼上)</summary>
+            <div class="settings-body" style="padding: 9px;">
+              <div class="field-row">
+                <button class="btn btn-sm btn-green" id="btnDownloadCsvTpl">📥 CSV 空白範本</button>
+                <button class="btn btn-sm btn-primary" id="btnDownloadJsonTpl">📥 JSON 空白範本</button>
+              </div>
+
+              <div class="dropzone" id="fileDropzone" style="padding: 12px 10px;">
+                <div style="font-weight: 800; color: var(--neon-cyan); font-size: 0.9rem;">📂 點擊上傳 .csv / .json / .txt 檔案</div>
+                <div style="font-size: 0.78rem; color: var(--text-sub); margin-top: 2px;">自動累計匯入，原有題庫不會消失</div>
+                <input type="file" id="fileImportInput" accept=".csv,.json,.txt,text/plain,application/json,text/csv" style="display: none;" />
+              </div>
+
+              <div class="field-row" style="justify-content: space-between;">
+                <span style="font-size: 0.8rem; color: var(--text-sub);">貼上格式：<code style="color: var(--neon-yellow);">單字 | 中文 | 例句 | 範圍</code></span>
+                <button class="btn btn-sm btn-ghost" id="btnFillPasteDemo">✨ 範例</button>
+              </div>
+              <input type="text" id="pasteDefaultCat" class="input" value="自訂特訓單字" placeholder="未指定範圍時的預設分類名稱" />
+              <textarea id="batchPasteArea" class="textarea" placeholder="quantum | (n.) 量子 | Scientists are building a quantum computer. | 科技進階&#10;resilient | (adj.) 有韌性的 | She stayed resilient during the crisis. | 核心進階"></textarea>
+              <div class="field-row" style="justify-content: space-between;">
+                <label class="toggle-label">
+                  <input type="checkbox" id="chkOverwriteDup" checked />
+                  重複字更新內容（新字一律累計）
+                </label>
+                <div class="field-row">
+                  <button class="btn btn-ghost btn-sm" id="btnClearPaste">清除</button>
+                  <button class="btn btn-sm btn-pink" id="btnRunBatchPaste">🚀 立即匯入</button>
+                </div>
+              </div>
             </div>
-          </div>
+          </details>
+
+          <!-- 折疊子項：匯出與補回 -->
+          <details class="settings-details" style="margin-bottom: 8px;">
+            <summary class="settings-summary" style="padding: 8px 11px; font-size: 0.88rem;">📤 匯出題庫與補回內建單字</summary>
+            <div class="settings-body" style="padding: 9px;">
+              <div class="field-row">
+                <button class="btn btn-sm btn-ghost" id="btnExportCurrentCsv">📤 匯出 CSV</button>
+                <button class="btn btn-sm btn-ghost" id="btnExportCurrentJson">📤 匯出 JSON</button>
+                <button class="btn btn-sm btn-green" id="btnResetDefault" title="將缺少的內建單字累計補回，不會刪除您的自訂單字">➕ 補回內建題庫</button>
+              </div>
+            </div>
+          </details>
+
+          <div class="vocab-list" id="vocabList"></div>
         </div>
-      </details>
+      </div>
+
+      <!-- SUB 2: 編輯範圍（含一次刪除單一或多個範圍） -->
+      <div id="subManageScopes" style="display: none;">
+        <div class="cyber-card">
+          <div class="section-title">
+            <span>📁 編輯範圍 (<span id="scopeTotalCount">0</span> 個範圍)</span>
+            <button class="btn btn-sm btn-ghost" id="btnSelectAllScopes">☑️ 全選</button>
+          </div>
+
+          <div class="field-row" style="margin-bottom: 10px; justify-content: space-between;">
+            <span style="font-size: 0.82rem; color: var(--text-sub);">勾選多個範圍即可一次刪除，或單獨改名／刪除：</span>
+            <button class="btn btn-sm btn-danger" id="btnBatchDeleteScopes" disabled>🗑️ 一次刪除所選範圍 (0)</button>
+          </div>
+
+          <div class="vocab-list" id="scopeList" style="max-height: 62vh;"></div>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== TAB 4: 戰績中心 ==================== -->
@@ -1502,12 +1509,11 @@
     </section>
   </div>
 
-  <!-- Bottom Mobile-First Cyber Navigation -->
+  <!-- Bottom Mobile-First Cyber Navigation (4 Clean Tabs) -->
   <nav class="nav-bar" aria-label="主導覽列">
     <div class="nav-inner">
       <button class="nav-btn active" data-tab="quiz"><span class="nav-ico">🎯</span><span>特訓測驗</span></button>
-      <button class="nav-btn" data-tab="manage"><span class="nav-ico">📚</span><span>題庫管理</span></button>
-      <button class="nav-btn" data-tab="import"><span class="nav-ico">📥</span><span>批量匯入</span></button>
+      <button class="nav-btn" data-tab="manage"><span class="nav-ico">📚</span><span>題庫編輯</span></button>
       <button class="nav-btn" data-tab="stats"><span class="nav-ico">📊</span><span>戰績中心</span></button>
       <button class="nav-btn" data-tab="settings"><span class="nav-ico">⚙️</span><span>設定</span></button>
     </div>
@@ -2078,6 +2084,7 @@
       } else if (tabName === 'manage') {
         populateCategoryDropdowns();
         renderVocabManager();
+        renderScopeManager();
       } else if (tabName === 'stats') {
         renderStatsDashboard();
       } else if (tabName === 'settings') {
@@ -2670,6 +2677,101 @@
       renderQuizArena();
     }
 
+    // ==================== SCOPE / RANGE MANAGER ====================
+    function renderScopeManager() {
+      const box = document.getElementById('scopeList');
+      const totalEl = document.getElementById('scopeTotalCount');
+      const batchBtn = document.getElementById('btnBatchDeleteScopes');
+      const selAllBtn = document.getElementById('btnSelectAllScopes');
+      if (!box) return;
+
+      const cats = getCategories();
+      if (totalEl) totalEl.textContent = cats.length;
+
+      function updateBatchBtn() {
+        const checked = box.querySelectorAll('.scope-chk:checked').length;
+        if (batchBtn) {
+          batchBtn.disabled = checked === 0;
+          batchBtn.textContent = `🗑️ 一次刪除所選範圍 (${checked})`;
+        }
+        if (selAllBtn) {
+          selAllBtn.textContent = (cats.length > 0 && checked === cats.length) ? '☐ 取消全選' : '☑️ 全選';
+        }
+      }
+
+      if (!cats.length) {
+        box.innerHTML = `<div class="empty-state">目前沒有任何範圍分類 🛰️</div>`;
+        updateBatchBtn();
+        return;
+      }
+
+      box.innerHTML = cats.map(([name, count]) => `
+        <div class="vocab-item" style="padding: 10px 12px;">
+          <div class="vocab-item-head">
+            <label class="toggle-label" style="flex: 1; min-width: 140px; font-weight: 800; color: #fff; font-size: 0.95rem;">
+              <input type="checkbox" class="scope-chk" value="${escHtml(name)}" />
+              <span>📁 ${escHtml(name)}</span>
+              <span class="badge">${count} 題</span>
+            </label>
+            <div class="field-row" style="gap: 5px;">
+              <button class="btn btn-sm btn-ghost act-scope-rename" data-cat="${escHtml(name)}">✏️ 改名</button>
+              <button class="btn btn-sm btn-danger act-scope-del" data-cat="${escHtml(name)}">🗑️ 刪除</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('.scope-chk').forEach(chk => {
+        chk.onchange = updateBatchBtn;
+      });
+
+      box.querySelectorAll('.act-scope-rename').forEach(b => {
+        b.onclick = () => {
+          const oldName = b.dataset.cat;
+          const newName = (prompt(`將範圍「${oldName}」重新命名為：`, oldName) || '').trim();
+          if (!newName || newName === oldName) return;
+          state.vocab.forEach(v => {
+            if (v.category === oldName) v.category = newName;
+          });
+          if (state.quiz.category === oldName) state.quiz.category = newName;
+          saveVocab();
+          populateCategoryDropdowns();
+          rebuildQuizDeck(true);
+          renderVocabManager();
+          renderScopeManager();
+          showToast(`✏️ 已將範圍改名為「${newName}」`, 'success');
+        };
+      });
+
+      box.querySelectorAll('.act-scope-del').forEach(b => {
+        b.onclick = () => {
+          deleteScopesList([b.dataset.cat]);
+        };
+      });
+
+      updateBatchBtn();
+    }
+
+    function deleteScopesList(scopeNames) {
+      if (!scopeNames || !scopeNames.length) return;
+      const targetSet = new Set(scopeNames);
+      const removed = state.vocab.filter(v => targetSet.has(v.category));
+      if (!removed.length) return;
+      const label = scopeNames.length === 1 ? `「${scopeNames[0]}」` : `這 ${scopeNames.length} 個範圍`;
+      if (!confirm(`確定要一次刪除 ${label}（共 ${removed.length} 個單字）嗎？`)) return;
+
+      state.stats.deletedWords = state.stats.deletedWords || {};
+      removed.forEach(v => { state.stats.deletedWords[v.word.toLowerCase()] = true; });
+      state.vocab = state.vocab.filter(v => !targetSet.has(v.category));
+      saveStats();
+      saveVocab();
+      populateCategoryDropdowns();
+      rebuildQuizDeck(true);
+      renderVocabManager();
+      renderScopeManager();
+      showToast(`🗑️ 已刪除 ${label}（共 ${removed.length} 筆單字）`, 'warn');
+    }
+
     // ==================== VOCABULARY MANAGER (CRUD) ====================
     function renderVocabManager() {
       const q = (document.getElementById('manageSearch').value || '').trim().toLowerCase();
@@ -2888,6 +2990,8 @@
       saveVocab();
       populateCategoryDropdowns();
       rebuildQuizDeck(true);
+      renderVocabManager();
+      renderScopeManager();
       showToast(`🚀 匯入完成：新增 ${added} 筆、更新 ${updated} 筆` + (skipped ? `、略過 ${skipped} 筆` : ''), 'success');
     }
 
@@ -3329,6 +3433,37 @@
       };
       window.addEventListener('keydown', onKeyDown);
 
+      // Manager Sub-Tabs (編輯題目 / 編輯範圍)
+      document.querySelectorAll('#manageSubPills .mode-pill').forEach(pill => {
+        pill.onclick = () => {
+          document.querySelectorAll('#manageSubPills .mode-pill').forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+          const isWords = pill.dataset.sub === 'words';
+          document.getElementById('subManageWords').style.display = isWords ? 'block' : 'none';
+          document.getElementById('subManageScopes').style.display = isWords ? 'none' : 'block';
+          if (isWords) renderVocabManager();
+          else renderScopeManager();
+        };
+      });
+
+      document.getElementById('btnSelectAllScopes').onclick = () => {
+        const chks = Array.from(document.querySelectorAll('#scopeList .scope-chk'));
+        if (!chks.length) return;
+        const allChecked = chks.every(c => c.checked);
+        chks.forEach(c => { c.checked = !allChecked; });
+        const count = chks.filter(c => c.checked).length;
+        const batchBtn = document.getElementById('btnBatchDeleteScopes');
+        batchBtn.disabled = count === 0;
+        batchBtn.textContent = `🗑️ 一次刪除所選範圍 (${count})`;
+        document.getElementById('btnSelectAllScopes').textContent = !allChecked ? '☐ 取消全選' : '☑️ 全選';
+      };
+
+      document.getElementById('btnBatchDeleteScopes').onclick = () => {
+        const selected = Array.from(document.querySelectorAll('#scopeList .scope-chk:checked')).map(c => c.value);
+        if (!selected.length) return;
+        deleteScopesList(selected);
+      };
+
       // Manager CRUD
       document.getElementById('manageSearch').oninput = renderVocabManager;
       document.getElementById('manageCategoryFilter').onchange = renderVocabManager;
@@ -3357,30 +3492,10 @@
         populateCategoryDropdowns();
         rebuildQuizDeck(true);
         renderVocabManager();
+        renderScopeManager();
         showToast(added > 0
           ? `➕ 已累計補回 ${added} 個內建單字（原有自訂單字全部保留，共 ${state.vocab.length} 筆）`
           : `✅ 內建單字皆已存在，目前共累計 ${state.vocab.length} 筆題庫！`, 'success');
-      };
-
-      document.getElementById('btnDeleteCategoryWords').onclick = () => {
-        const cat = document.getElementById('manageCategoryFilter').value;
-        if (!cat || cat.startsWith('__')) {
-          showToast('請先在下拉選單選擇一個具體範圍分類再執行清空', 'warn');
-          return;
-        }
-        const removed = state.vocab.filter(v => v.category === cat);
-        const count = removed.length;
-        if (!count) return;
-        if (!confirm(`確定要刪除範圍「${cat}」中的全部 ${count} 個單字嗎？`)) return;
-        state.stats.deletedWords = state.stats.deletedWords || {};
-        removed.forEach(v => { state.stats.deletedWords[v.word.toLowerCase()] = true; });
-        state.vocab = state.vocab.filter(v => v.category !== cat);
-        saveStats();
-        saveVocab();
-        populateCategoryDropdowns();
-        rebuildQuizDeck(true);
-        renderVocabManager();
-        showToast(`🗑️ 已清空「${cat}」(${count} 筆)`, 'warn');
       };
 
       document.getElementById('btnExportCurrentCsv').onclick = () => {
