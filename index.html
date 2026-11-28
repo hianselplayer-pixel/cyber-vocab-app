@@ -3689,170 +3689,226 @@
       ctx.stroke();
     }
 
+    function drawGearRing(ctx, cx, cy, rOuter, rInner, teeth, rot) {
+      ctx.beginPath();
+      const step = (Math.PI * 2) / teeth;
+      for (let i = 0; i < teeth; i++) {
+        const a0 = rot + i * step;
+        const a1 = a0 + step * 0.22;
+        const a2 = a0 + step * 0.48;
+        const a3 = a0 + step * 0.72;
+        if (i === 0) ctx.moveTo(cx + Math.cos(a0) * rInner, cy + Math.sin(a0) * rInner);
+        else ctx.lineTo(cx + Math.cos(a0) * rInner, cy + Math.sin(a0) * rInner);
+        ctx.lineTo(cx + Math.cos(a1) * rOuter, cy + Math.sin(a1) * rOuter);
+        ctx.lineTo(cx + Math.cos(a2) * rOuter, cy + Math.sin(a2) * rOuter);
+        ctx.lineTo(cx + Math.cos(a3) * rInner, cy + Math.sin(a3) * rInner);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+
     function drawGeometryBoss(ctx, cx, cy, R, shapeId, color, secColor, t, hitFlash = 0) {
+      const bossObj = BOSS_BY_ID[shapeId] || BOSS_TYPES[0];
+      const bp = bossObj.bp || { core: shapeId, teeth: 14, sub: 4, pistons: 4, sides: 6, tick: 1, spd: 0.75 };
+      const core = bp.core || shapeId;
+      const spd = bp.spd || 0.75;
+      const tt = t * spd;
+      // Mechanical escapement step-tick + smooth motion
+      const tickAngle = bp.tick
+        ? (Math.floor(tt * 2) + Math.pow(Math.min(1, (tt * 2) % 1), 3)) * ((Math.PI * 2) / Math.max(6, bp.teeth))
+        : tt * 0.45;
+
       ctx.save();
       ctx.translate(cx, cy);
       const strokeCol = hitFlash > 0.25 ? '#ffffff' : color;
       ctx.strokeStyle = strokeCol;
       ctx.fillStyle = strokeCol;
-      ctx.lineWidth = Math.max(1.2, R * 0.018);
-      ctx.shadowBlur = Math.min(28, R * 0.22);
+      ctx.lineWidth = Math.max(1.2, R * 0.017);
+      ctx.shadowBlur = Math.min(30, R * 0.24);
       ctx.shadowColor = strokeCol;
 
-      // Subtle ambient outer ring
-      ctx.globalAlpha = 0.22;
+      // Silhouette glow core (makes boss silhouette unmistakably readable behind frosted glass)
+      const grad = ctx.createRadialGradient(0, 0, R * 0.05, 0, 0, R * 1.18);
+      grad.addColorStop(0, hitFlash > 0.25 ? 'rgba(255,255,255,0.45)' : 'rgba(10,16,42,0.55)');
+      grad.addColorStop(0.55, 'rgba(5,8,24,0.32)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(0, 0, R * 1.05, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 0.88;
+      ctx.arc(0, 0, R * 1.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = strokeCol;
 
-      switch (shapeId) {
+      // Outer Interlocking Mechanical Gear Ring (clockwork ticks!)
+      ctx.globalAlpha = 0.65;
+      drawGearRing(ctx, 0, 0, R * 1.08, R * 0.96, bp.teeth || 14, tickAngle);
+      ctx.globalAlpha = 0.34;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.89, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Meshing Satellite Sub-Gears rotating in synchronized opposite ratio
+      const subCount = bp.sub || 0;
+      if (subCount > 0 && R >= 26) {
+        const subR = R * 0.21;
+        const orbitR = R * 1.12;
+        ctx.globalAlpha = 0.52;
+        ctx.strokeStyle = secColor;
+        for (let i = 0; i < subCount; i++) {
+          const a = -tt * 0.25 + (i * Math.PI * 2) / subCount;
+          const sx = Math.cos(a) * orbitR;
+          const sy = Math.sin(a) * orbitR;
+          drawGearRing(ctx, sx, sy, subR, subR * 0.76, 8, -tickAngle * 2.2 + i);
+          ctx.beginPath();
+          ctx.arc(sx, sy, subR * 0.26, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Reciprocating Mechanical Pistons / Energy Shutters
+      const pCount = bp.pistons || 0;
+      if (pCount > 0) {
+        ctx.globalAlpha = 0.58;
+        ctx.strokeStyle = secColor;
+        const ext = 0.56 + Math.sin(tt * 2.6) * 0.14;
+        for (let i = 0; i < pCount; i++) {
+          const a = tickAngle * 0.5 + (i * Math.PI * 2) / pCount;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * R * 0.36, Math.sin(a) * R * 0.36);
+          ctx.lineTo(Math.cos(a) * R * ext, Math.sin(a) * R * ext);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * R * ext, Math.sin(a) * R * ext, R * 0.032, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Inner Geometric Boss Core
+      ctx.globalAlpha = 0.95;
+      ctx.strokeStyle = strokeCol;
+      const coreR = R * 0.78;
+
+      switch (core) {
         case 'cube': {
-          drawPolygon(ctx, 0, 0, R * 0.9, 4, t * 0.5);
+          drawPolygon(ctx, 0, 0, coreR * 0.9, bp.sides || 4, tt * 0.5);
           ctx.strokeStyle = secColor;
-          drawPolygon(ctx, 0, 0, R * 0.62, 4, -t * 0.9 + Math.PI / 4);
-          drawPolygon(ctx, 0, 0, R * 0.34, 4, t * 1.4);
-          for (let i = 0; i < 4; i++) {
-            const a = t * 0.5 + (i * Math.PI) / 2;
-            ctx.beginPath();
-            ctx.arc(Math.cos(a) * R * 0.9, Math.sin(a) * R * 0.9, R * 0.05, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          drawPolygon(ctx, 0, 0, coreR * 0.62, bp.sides || 4, -tt * 0.9 + Math.PI / 4);
+          drawPolygon(ctx, 0, 0, coreR * 0.34, bp.sides || 4, tt * 1.4);
           break;
         }
         case 'prism': {
-          drawPolygon(ctx, 0, 0, R * 0.95, 3, t * 0.6);
+          drawPolygon(ctx, 0, 0, coreR * 0.95, bp.sides || 3, tt * 0.6);
           ctx.strokeStyle = secColor;
-          drawPolygon(ctx, 0, 0, R * 0.95, 3, -t * 0.6 + Math.PI);
-          drawPolygon(ctx, 0, 0, R * 0.45, 3, t * 1.5);
+          drawPolygon(ctx, 0, 0, coreR * 0.95, bp.sides || 3, -tt * 0.6 + Math.PI);
+          drawPolygon(ctx, 0, 0, coreR * 0.45, bp.sides || 3, tt * 1.5);
           break;
         }
         case 'hex': {
-          drawPolygon(ctx, 0, 0, R * 0.95, 6, t * 0.35);
-          drawPolygon(ctx, 0, 0, R * 0.66, 6, -t * 0.7);
+          drawPolygon(ctx, 0, 0, coreR * 0.95, bp.sides || 6, tt * 0.35);
+          drawPolygon(ctx, 0, 0, coreR * 0.66, bp.sides || 6, -tt * 0.7);
           ctx.strokeStyle = secColor;
-          drawPolygon(ctx, 0, 0, R * 0.38, 6, t * 1.1);
-          for (let i = 0; i < 6; i++) {
-            const a = t * 0.35 + (i * Math.PI) / 3;
-            ctx.beginPath();
-            ctx.moveTo(Math.cos(a) * R * 0.38, Math.sin(a) * R * 0.38);
-            ctx.lineTo(Math.cos(a) * R * 0.95, Math.sin(a) * R * 0.95);
-            ctx.stroke();
-          }
+          drawPolygon(ctx, 0, 0, coreR * 0.38, bp.sides || 6, tt * 1.1);
           break;
         }
         case 'octa': {
-          drawPolygon(ctx, 0, 0, R * 0.94, 8, t * 0.4);
+          drawPolygon(ctx, 0, 0, coreR * 0.94, bp.sides || 8, tt * 0.4);
           ctx.strokeStyle = secColor;
-          drawPolygon(ctx, 0, 0, R * 0.72, 8, -t * 0.65);
-          drawPolygon(ctx, 0, 0, R * 0.5, 4, t * 1.2);
+          drawPolygon(ctx, 0, 0, coreR * 0.72, bp.sides || 8, -tt * 0.65);
+          drawPolygon(ctx, 0, 0, coreR * 0.46, 4, tt * 1.2);
           break;
         }
         case 'orbit': {
           for (let i = 0; i < 3; i++) {
             ctx.save();
-            ctx.rotate(t * 0.35 + (i * Math.PI) / 3);
+            ctx.rotate(tt * 0.4 + (i * Math.PI) / 3);
             ctx.strokeStyle = i === 1 ? secColor : strokeCol;
             ctx.beginPath();
-            ctx.ellipse(0, 0, R * 0.98, R * 0.36, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, coreR * 0.98, coreR * 0.36, 0, 0, Math.PI * 2);
             ctx.stroke();
-            const mx = Math.cos(t * 1.8 + i * 2) * R * 0.98;
-            const my = Math.sin(t * 1.8 + i * 2) * R * 0.36;
+            const mx = Math.cos(tt * 1.9 + i * 2) * coreR * 0.98;
+            const my = Math.sin(tt * 1.9 + i * 2) * coreR * 0.36;
             ctx.beginPath();
-            ctx.arc(mx, my, R * 0.055, 0, Math.PI * 2);
+            ctx.arc(mx, my, coreR * 0.06, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
           }
-          drawPolygon(ctx, 0, 0, R * 0.24, 6, -t);
+          drawPolygon(ctx, 0, 0, coreR * 0.26, bp.sides || 6, -tt);
           break;
         }
         case 'shard': {
-          for (let i = 0; i < 8; i++) {
-            const a = t * 0.5 + (i * Math.PI) / 4;
+          const n = bp.sides || 8;
+          for (let i = 0; i < n; i++) {
+            const a = tt * 0.55 + (i * Math.PI * 2) / n;
             ctx.strokeStyle = i % 2 === 0 ? strokeCol : secColor;
             ctx.beginPath();
-            ctx.moveTo(Math.cos(a) * R * 0.35, Math.sin(a) * R * 0.35);
-            ctx.lineTo(Math.cos(a - 0.14) * R * 0.72, Math.sin(a - 0.14) * R * 0.72);
-            ctx.lineTo(Math.cos(a) * R * 1.0, Math.sin(a) * R * 1.0);
-            ctx.lineTo(Math.cos(a + 0.14) * R * 0.72, Math.sin(a + 0.14) * R * 0.72);
+            ctx.moveTo(Math.cos(a) * coreR * 0.32, Math.sin(a) * coreR * 0.32);
+            ctx.lineTo(Math.cos(a - 0.14) * coreR * 0.72, Math.sin(a - 0.14) * coreR * 0.72);
+            ctx.lineTo(Math.cos(a) * coreR * 1.0, Math.sin(a) * coreR * 1.0);
+            ctx.lineTo(Math.cos(a + 0.14) * coreR * 0.72, Math.sin(a + 0.14) * coreR * 0.72);
             ctx.closePath();
             ctx.stroke();
           }
-          drawPolygon(ctx, 0, 0, R * 0.26, 4, -t * 1.5);
           break;
         }
         case 'deca': {
-          drawStar(ctx, 0, 0, R * 0.98, R * 0.52, 10, t * 0.35);
+          drawStar(ctx, 0, 0, coreR * 0.98, coreR * 0.52, bp.sides || 10, tt * 0.4);
           ctx.strokeStyle = secColor;
-          drawStar(ctx, 0, 0, R * 0.56, R * 0.25, 5, -t * 0.9);
+          drawStar(ctx, 0, 0, coreR * 0.56, coreR * 0.25, Math.max(5, Math.floor((bp.sides || 10) / 2)), -tt * 0.9);
           break;
         }
         case 'gear': {
-          drawStar(ctx, 0, 0, R * 0.95, R * 0.76, 12, t * 0.45);
+          drawGearRing(ctx, 0, 0, coreR * 0.92, coreR * 0.74, bp.sides || 12, -tickAngle * 1.4);
           ctx.strokeStyle = secColor;
-          drawStar(ctx, 0, 0, R * 0.6, R * 0.44, 8, -t * 0.9);
+          drawGearRing(ctx, 0, 0, coreR * 0.56, coreR * 0.40, 8, tickAngle * 2.1);
           ctx.beginPath();
-          ctx.arc(0, 0, R * 0.22, 0, Math.PI * 2);
+          ctx.arc(0, 0, coreR * 0.22, 0, Math.PI * 2);
           ctx.stroke();
           break;
         }
         case 'vortex': {
-          for (let arm = 0; arm < 5; arm++) {
+          const arms = Math.min(8, Math.max(4, bp.sides || 5));
+          for (let arm = 0; arm < arms; arm++) {
             ctx.strokeStyle = arm % 2 === 0 ? strokeCol : secColor;
             ctx.beginPath();
-            for (let s = 0; s <= 24; s++) {
-              const frac = s / 24;
-              const a = t * 1.1 + (arm * Math.PI * 2) / 5 + frac * 2.6;
-              const rad = R * (0.14 + frac * 0.85);
-              const x = Math.cos(a) * rad;
-              const y = Math.sin(a) * rad;
-              if (s === 0) ctx.moveTo(x, y);
-              else ctx.lineTo(x, y);
+            for (let s = 0; s <= 22; s++) {
+              const frac = s / 22;
+              const a = tt * 1.1 + (arm * Math.PI * 2) / arms + frac * 2.5;
+              const rad = coreR * (0.14 + frac * 0.85);
+              const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+              if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
             }
             ctx.stroke();
           }
           break;
         }
         case 'gemini': {
-          const d = R * 0.44;
-          const x1 = Math.cos(t * 0.8) * d, y1 = Math.sin(t * 0.8) * d;
-          const x2 = -x1, y2 = -y1;
+          const d = coreR * 0.45;
+          const x1 = Math.cos(tt * 0.9) * d, y1 = Math.sin(tt * 0.9) * d;
           ctx.strokeStyle = secColor;
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(-x1, -y1); ctx.stroke();
           ctx.strokeStyle = strokeCol;
-          drawPolygon(ctx, x1, y1, R * 0.44, 4, t * 1.5);
+          drawPolygon(ctx, x1, y1, coreR * 0.42, bp.sides || 4, tt * 1.5);
           ctx.strokeStyle = secColor;
-          drawPolygon(ctx, x2, y2, R * 0.44, 4, -t * 1.5);
+          drawPolygon(ctx, -x1, -y1, coreR * 0.42, bp.sides || 4, -tt * 1.5);
           break;
         }
         case 'hyper4d': {
-          // 4D Tesseract rotating projection
           const verts = [];
           for (let i = 0; i < 16; i++) {
-            let x = (i & 1) ? 1 : -1;
-            let y = (i & 2) ? 1 : -1;
-            let z = (i & 4) ? 1 : -1;
-            let w = (i & 8) ? 1 : -1;
-            const c1 = Math.cos(t * 0.65), s1 = Math.sin(t * 0.65);
-            const nx = x * c1 - w * s1, nw = x * s1 + w * c1;
-            x = nx; w = nw;
-            const c2 = Math.cos(t * 0.45), s2 = Math.sin(t * 0.45);
-            const ny = y * c2 - z * s2, nz = y * s2 + z * c2;
-            y = ny; z = nz;
+            let x = (i & 1) ? 1 : -1, y = (i & 2) ? 1 : -1, z = (i & 4) ? 1 : -1, w = (i & 8) ? 1 : -1;
+            const c1 = Math.cos(tt * 0.7), s1 = Math.sin(tt * 0.7);
+            const nx = x * c1 - w * s1, nw = x * s1 + w * c1; x = nx; w = nw;
+            const c2 = Math.cos(tt * 0.5), s2 = Math.sin(tt * 0.5);
+            const ny = y * c2 - z * s2, nz = y * s2 + z * c2; y = ny; z = nz;
             const p4 = 1 / (2.6 - w);
-            const x3 = x * p4, y3 = y * p4, z3 = z * p4;
-            const p3 = 1 / (2.4 - z3);
-            verts.push([x3 * p3 * R * 1.85, y3 * p3 * R * 1.85]);
+            const p3 = 1 / (2.4 - z * p4);
+            verts.push([x * p4 * p3 * coreR * 1.8, y * p4 * p3 * coreR * 1.8]);
           }
           for (let i = 0; i < 16; i++) {
             for (let b = 0; b < 4; b++) {
               const j = i ^ (1 << b);
               if (j > i) {
                 ctx.strokeStyle = b === 3 ? secColor : strokeCol;
-                ctx.beginPath();
-                ctx.moveTo(verts[i][0], verts[i][1]);
-                ctx.lineTo(verts[j][0], verts[j][1]);
-                ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(verts[i][0], verts[i][1]); ctx.lineTo(verts[j][0], verts[j][1]); ctx.stroke();
               }
             }
           }
@@ -3860,88 +3916,136 @@
         }
         case 'voideye': {
           ctx.beginPath();
-          ctx.ellipse(0, 0, R * 0.98, R * 0.56, Math.sin(t * 0.5) * 0.18, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, coreR * 0.98, coreR * 0.55, Math.sin(tt * 0.5) * 0.16, 0, Math.PI * 2);
           ctx.stroke();
           ctx.strokeStyle = secColor;
-          ctx.beginPath();
-          ctx.arc(0, 0, R * 0.44, 0, Math.PI * 2);
-          ctx.stroke();
-          drawPolygon(ctx, 0, 0, R * 0.34, 3, t * 1.1);
-          drawPolygon(ctx, 0, 0, R * 0.34, 3, -t * 1.1 + Math.PI);
-          ctx.beginPath();
-          ctx.arc(0, 0, R * 0.1, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(0, 0, coreR * 0.42, 0, Math.PI * 2); ctx.stroke();
+          drawPolygon(ctx, 0, 0, coreR * 0.34, bp.sides || 3, tt * 1.1);
+          drawPolygon(ctx, 0, 0, coreR * 0.34, bp.sides || 3, -tt * 1.1 + Math.PI);
+          ctx.beginPath(); ctx.arc(0, 0, coreR * 0.1, 0, Math.PI * 2); ctx.fill();
           break;
         }
         case 'lotus': {
-          for (let i = 0; i < 8; i++) {
+          const n = bp.sides || 8;
+          for (let i = 0; i < n; i++) {
             ctx.save();
-            ctx.rotate(t * 0.35 + (i * Math.PI) / 4);
+            ctx.rotate(tt * 0.35 + (i * Math.PI * 2) / n);
             ctx.strokeStyle = i % 2 === 0 ? strokeCol : secColor;
             ctx.beginPath();
-            ctx.ellipse(R * 0.45, 0, R * 0.48, R * 0.18, 0, 0, Math.PI * 2);
+            ctx.ellipse(coreR * 0.44, 0, coreR * 0.46, coreR * 0.17, 0, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
           }
-          drawPolygon(ctx, 0, 0, R * 0.28, 8, -t);
+          drawPolygon(ctx, 0, 0, coreR * 0.26, n, -tt);
           break;
         }
         case 'nova': {
-          drawStar(ctx, 0, 0, R * 1.0, R * 0.22, 4, t * 0.7);
+          drawStar(ctx, 0, 0, coreR * 1.0, coreR * 0.22, Math.max(4, Math.floor((bp.sides || 4) / 2) * 2), tt * 0.7);
           ctx.strokeStyle = secColor;
-          drawStar(ctx, 0, 0, R * 0.78, R * 0.18, 4, -t * 0.9 + Math.PI / 4);
-          ctx.beginPath();
-          ctx.arc(0, 0, R * 0.55, 0, Math.PI * 2);
-          ctx.stroke();
+          drawStar(ctx, 0, 0, coreR * 0.78, coreR * 0.18, 4, -tt * 0.9 + Math.PI / 4);
+          ctx.beginPath(); ctx.arc(0, 0, coreR * 0.52, 0, Math.PI * 2); ctx.stroke();
           break;
         }
         case 'astro': {
-          ctx.beginPath(); ctx.arc(0, 0, R * 0.95, 0, Math.PI * 2); ctx.stroke();
-          ctx.beginPath(); ctx.arc(0, 0, R * 0.68, 0, Math.PI * 2); ctx.stroke();
-          drawStar(ctx, 0, 0, R * 0.92, R * 0.15, 8, t * 0.4);
+          ctx.beginPath(); ctx.arc(0, 0, coreR * 0.94, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, coreR * 0.66, 0, Math.PI * 2); ctx.stroke();
+          drawStar(ctx, 0, 0, coreR * 0.9, coreR * 0.16, bp.sides || 8, tt * 0.45);
           ctx.strokeStyle = secColor;
-          drawPolygon(ctx, 0, 0, R * 0.5, 4, -t * 0.8);
+          drawPolygon(ctx, 0, 0, coreR * 0.46, 4, -tt * 0.85);
           break;
         }
         case 'ouro': {
           ctx.beginPath();
-          for (let i = 0; i <= 60; i++) {
-            const p = (i / 60) * Math.PI * 2;
-            const x = Math.sin(p + t * 0.6) * R * 0.92;
-            const y = Math.sin((p + t * 0.6) * 2) * R * 0.48;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+          for (let i = 0; i <= 56; i++) {
+            const p = (i / 56) * Math.PI * 2;
+            const x = Math.sin(p + tt * 0.6) * coreR * 0.92;
+            const y = Math.sin((p + tt * 0.6) * 2) * coreR * 0.48;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
-          ctx.closePath();
-          ctx.stroke();
+          ctx.closePath(); ctx.stroke();
           ctx.strokeStyle = secColor;
           for (let k = 0; k < 6; k++) {
-            const p = t * 1.3 + (k * Math.PI) / 3;
-            ctx.beginPath();
-            ctx.arc(Math.sin(p) * R * 0.92, Math.sin(p * 2) * R * 0.48, R * 0.055, 0, Math.PI * 2);
-            ctx.fill();
+            const p = tt * 1.3 + (k * Math.PI) / 3;
+            ctx.beginPath(); ctx.arc(Math.sin(p) * coreR * 0.92, Math.sin(p * 2) * coreR * 0.48, coreR * 0.055, 0, Math.PI * 2); ctx.fill();
           }
           break;
         }
         case 'chrono': {
-          drawPolygon(ctx, 0, 0, R * 0.94, 12, t * 0.25);
+          drawPolygon(ctx, 0, 0, coreR * 0.94, bp.sides || 12, tickAngle * 0.5);
           ctx.strokeStyle = secColor;
-          drawStar(ctx, 0, 0, R * 0.86, R * 0.54, 6, -t * 0.5);
+          drawStar(ctx, 0, 0, coreR * 0.84, coreR * 0.52, 6, -tt * 0.5);
           ctx.strokeStyle = strokeCol;
           ctx.beginPath();
-          ctx.moveTo(0, 0); ctx.lineTo(Math.cos(t * 1.8) * R * 0.65, Math.sin(t * 1.8) * R * 0.65);
-          ctx.moveTo(0, 0); ctx.lineTo(Math.cos(t * 0.35) * R * 0.45, Math.sin(t * 0.35) * R * 0.45);
+          ctx.moveTo(0, 0); ctx.lineTo(Math.cos(tickAngle * 3) * coreR * 0.68, Math.sin(tickAngle * 3) * coreR * 0.68);
+          ctx.moveTo(0, 0); ctx.lineTo(Math.cos(tt * 0.35) * coreR * 0.45, Math.sin(tt * 0.35) * coreR * 0.45);
           ctx.stroke();
+          break;
+        }
+        case 'pendulum': {
+          const swing = Math.sin(tt * 2.2) * 0.65;
+          drawPolygon(ctx, 0, 0, coreR * 0.88, bp.sides || 6, tickAngle);
+          ctx.strokeStyle = secColor;
+          ctx.save();
+          ctx.rotate(swing);
+          ctx.beginPath(); ctx.moveTo(0, -coreR * 0.7); ctx.lineTo(0, coreR * 0.72); ctx.stroke();
+          drawPolygon(ctx, 0, coreR * 0.72, coreR * 0.22, 4, tt * 2);
+          ctx.restore();
+          break;
+        }
+        case 'turbine': {
+          const blades = bp.sides || 6;
+          for (let i = 0; i < blades; i++) {
+            const a = tt * 1.4 + (i * Math.PI * 2) / blades;
+            ctx.strokeStyle = i % 2 === 0 ? strokeCol : secColor;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * coreR * 0.2, Math.sin(a) * coreR * 0.2);
+            ctx.quadraticCurveTo(
+              Math.cos(a + 0.45) * coreR * 0.68, Math.sin(a + 0.45) * coreR * 0.68,
+              Math.cos(a + 0.22) * coreR * 0.96, Math.sin(a + 0.22) * coreR * 0.96
+            );
+            ctx.stroke();
+          }
+          drawPolygon(ctx, 0, 0, coreR * 0.28, blades, -tt * 1.4);
+          break;
+        }
+        case 'lattice': {
+          const n = bp.sides || 8;
+          const pts = [];
+          for (let i = 0; i < n; i++) {
+            const a = tt * 0.35 + (i * Math.PI * 2) / n;
+            pts.push([Math.cos(a) * coreR * 0.92, Math.sin(a) * coreR * 0.92]);
+          }
+          for (let i = 0; i < n; i++) {
+            for (let j = i + 2; j < n; j++) {
+              if (j - i === n - 1) continue;
+              ctx.strokeStyle = (i + j) % 2 === 0 ? strokeCol : secColor;
+              ctx.globalAlpha = 0.55;
+              ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke();
+            }
+          }
+          ctx.globalAlpha = 0.95;
+          drawPolygon(ctx, 0, 0, coreR * 0.92, n, tt * 0.35);
+          break;
+        }
+        case 'reactor': {
+          for (let i = 0; i < 3; i++) {
+            const a0 = tt * (i % 2 === 0 ? 1.1 : -1.4) + i * 2.1;
+            ctx.strokeStyle = i === 1 ? secColor : strokeCol;
+            ctx.beginPath();
+            ctx.arc(0, 0, coreR * (0.42 + i * 0.24), a0, a0 + Math.PI * 1.35);
+            ctx.stroke();
+          }
+          drawPolygon(ctx, 0, 0, coreR * 0.26, bp.sides || 6, -tt * 2);
           break;
         }
         case 'omega':
         default: {
-          drawStar(ctx, 0, 0, R * 0.98, R * 0.62, 12, t * 0.3);
+          drawStar(ctx, 0, 0, coreR * 0.98, coreR * 0.62, bp.sides || 12, tt * 0.35);
           ctx.strokeStyle = secColor;
-          drawPolygon(ctx, 0, 0, R * 0.72, 6, -t * 0.6);
-          drawPolygon(ctx, 0, 0, R * 0.72, 6, t * 0.6 + Math.PI / 6);
+          drawPolygon(ctx, 0, 0, coreR * 0.72, 6, -tt * 0.6);
+          drawPolygon(ctx, 0, 0, coreR * 0.72, 6, tt * 0.6 + Math.PI / 6);
           ctx.strokeStyle = strokeCol;
-          drawStar(ctx, 0, 0, R * 0.42, R * 0.16, 6, -t * 1.2);
+          drawStar(ctx, 0, 0, coreR * 0.42, coreR * 0.16, 6, -tt * 1.2);
           break;
         }
       }
@@ -4001,13 +4105,13 @@
         bossFx.hitFlash *= 0.86;
         bossFx.fadeOut *= 0.92;
 
-        const baseR = Math.min(w, h) * 0.30;
-        const pulseR = baseR * (1 + Math.sin(t * 2.1) * 0.035);
+        const baseR = Math.min(w, h) * 0.36;
+        const pulseR = baseR * (1 + Math.sin(t * 2.1) * 0.032);
         const cx = w * 0.5 + shakeX;
-        const cy = h * 0.44 + Math.sin(t * 1.2) * (h * 0.015) + shakeY;
+        const cy = h * 0.42 + Math.sin(t * 1.2) * (h * 0.015) + shakeY;
 
         ctx.save();
-        ctx.globalAlpha = Math.max(0.18, 0.52 - bossFx.fadeOut * 0.35);
+        ctx.globalAlpha = Math.max(0.24, 0.72 - bossFx.fadeOut * 0.45);
         drawGeometryBoss(ctx, cx, cy, pulseR, b.id, primary, secondary, t, bossFx.hitFlash);
         ctx.restore();
 
