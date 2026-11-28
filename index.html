@@ -1127,7 +1127,7 @@
           <span>📚 題庫管理中心 (<span id="manageCount">0</span> 筆)</span>
           <div class="field-row">
             <button class="btn btn-sm btn-primary" id="btnAddWord">➕ 新增單字</button>
-            <button class="btn btn-sm btn-danger" id="btnResetDefault">↺ 重置預設</button>
+            <button class="btn btn-sm btn-green" id="btnResetDefault" title="將缺少的內建單字累計補回，不會刪除您的自訂單字">➕ 補回內建題庫</button>
           </div>
         </div>
 
@@ -1690,13 +1690,33 @@
       }, 400);
     }
 
-    // ==================== PERSISTENCE ====================
+    // ==================== PERSISTENCE (CUMULATIVE MERGE) ====================
+    let newlyMergedCount = 0;
+
     function loadData() {
+      try {
+        const rawStats = localStorage.getItem(STORAGE_KEY_STATS);
+        if (rawStats) {
+          const s = JSON.parse(rawStats);
+          state.stats = Object.assign({}, state.stats, s);
+          state.stats.mistakes = state.stats.mistakes || {};
+          state.stats.mastered = state.stats.mastered || {};
+          state.stats.starred = state.stats.starred || {};
+          state.stats.deletedWords = state.stats.deletedWords || {};
+        } else {
+          state.stats.deletedWords = {};
+        }
+      } catch (_) {
+        state.stats.deletedWords = {};
+      }
+
+      let hasSaved = false;
       try {
         const rawVocab = localStorage.getItem(STORAGE_KEY_VOCAB);
         if (rawVocab) {
           const parsed = JSON.parse(rawVocab);
           if (Array.isArray(parsed) && parsed.length > 0) {
+            hasSaved = true;
             state.vocab = parsed.map(item => ({
               id: item.id || uid(),
               word: String(item.word || '').trim(),
@@ -1708,21 +1728,27 @@
         }
       } catch (_) {}
 
-      if (!state.vocab.length) {
+      if (!hasSaved || !state.vocab.length) {
         state.vocab = DEFAULT_VOCAB.map(item => ({ id: uid(), ...item }));
         saveVocab();
-      }
-
-      try {
-        const rawStats = localStorage.getItem(STORAGE_KEY_STATS);
-        if (rawStats) {
-          const s = JSON.parse(rawStats);
-          state.stats = Object.assign({}, state.stats, s);
-          state.stats.mistakes = state.stats.mistakes || {};
-          state.stats.mastered = state.stats.mastered || {};
-          state.stats.starred = state.stats.starred || {};
+      } else {
+        // Cumulative update: keep ALL existing/custom words and merge any newly added built-in words
+        const existingSet = new Set(state.vocab.map(v => v.word.toLowerCase()));
+        const deletedMap = state.stats.deletedWords || {};
+        let addedFromUpdate = 0;
+        DEFAULT_VOCAB.forEach(item => {
+          const key = item.word.toLowerCase();
+          if (!existingSet.has(key) && !deletedMap[key]) {
+            state.vocab.push({ id: uid(), ...item });
+            existingSet.add(key);
+            addedFromUpdate++;
+          }
+        });
+        if (addedFromUpdate > 0) {
+          newlyMergedCount = addedFromUpdate;
+          saveVocab();
         }
-      } catch (_) {}
+      }
     }
 
     function saveVocab() {
@@ -1829,7 +1855,7 @@
       return state.vocab.filter(v => v.category === catKey);
     }
 
-    function rebuildQuizDeck(shouldShuffle = false) {
+    function rebuildQuizDeck(shouldShuffle = true) {
       const list = getFilteredDeck(state.quiz.category);
       state.quiz.deck = shouldShuffle ? shuffleArray(list) : list;
       state.quiz.index = 0;
@@ -1867,7 +1893,8 @@
       state.quiz.answered = false;
       state.quiz.cardFlipped = false;
       if (state.quiz.index === 0) {
-        showToast('⚡ 已完成一輪特訓！重新開始新一輪', 'success');
+        state.quiz.deck = shuffleArray(state.quiz.deck);
+        showToast('⚡ 已完成一輪特訓！已自動重新隨機洗牌', 'success');
       }
       renderQuizArena();
     }
@@ -2410,9 +2437,12 @@
           if (!target) return;
           if (!confirm(`確定要刪除單字「${target.word}」嗎？`)) return;
           state.vocab = state.vocab.filter(v => v.id !== b.dataset.id);
+          state.stats.deletedWords = state.stats.deletedWords || {};
+          state.stats.deletedWords[target.word.toLowerCase()] = true;
+          saveStats();
           saveVocab();
           populateCategoryDropdowns();
-          rebuildQuizDeck(false);
+          rebuildQuizDeck(true);
           renderVocabManager();
           showToast(`🗑️ 已刪除 ${target.word}`, 'warn');
         };
@@ -2843,7 +2873,7 @@
       // Quiz Controls
       document.getElementById('quizCategorySelect').onchange = (e) => {
         state.quiz.category = e.target.value;
-        rebuildQuizDeck(false);
+        rebuildQuizDeck(true);
       };
       document.getElementById('btnShuffleDeck').onclick = () => {
         rebuildQuizDeck(true);
