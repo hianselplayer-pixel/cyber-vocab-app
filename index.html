@@ -3511,14 +3511,26 @@
       };
       window.addEventListener('beforeinstallprompt', onBeforeInstall);
 
-      // Quiz Controls
+      // Quiz Controls (auto-collapse drawer on selection)
+      const closeQuizDrawer = () => {
+        const d = document.getElementById('quizControlsDetails');
+        if (d) d.open = false;
+      };
       document.getElementById('quizCategorySelect').onchange = (e) => {
         state.quiz.category = e.target.value;
         rebuildQuizDeck(true);
+        closeQuizDrawer();
       };
       document.getElementById('btnShuffleDeck').onclick = () => {
         rebuildQuizDeck(true);
-        showToast('🔀 已隨機打亂題目順序', 'success');
+        closeQuizDrawer();
+        showToast('🔀 已重新隨機洗牌', 'success');
+      };
+      document.getElementById('btnToggleMcDirDrawer').onclick = () => {
+        state.quiz.mcReverse = !state.quiz.mcReverse;
+        saveQuizSession();
+        renderQuizArena();
+        closeQuizDrawer();
       };
       document.querySelectorAll('#modePills .mode-pill').forEach(pill => {
         pill.onclick = () => {
@@ -3527,7 +3539,9 @@
           state.quiz.mode = pill.dataset.mode;
           state.quiz.answered = false;
           state.quiz.cardFlipped = false;
+          saveQuizSession();
           renderQuizArena();
+          closeQuizDrawer();
         };
       });
 
@@ -3836,9 +3850,9 @@
       updateHud();
       populateCategoryDropdowns();
       bindEvents();
-      rebuildQuizDeck(true);
+      restoreQuizSession();
       if (newlyMergedCount > 0) {
-        showToast(`⚡ 題庫已自動累計更新：新增 ${newlyMergedCount} 個新單字，原有題庫全部保留！`, 'success');
+        showToast(`⚡ 題庫已累計新增 ${newlyMergedCount} 字（答題記錄完整保留）`, 'success');
       }
     }
 
