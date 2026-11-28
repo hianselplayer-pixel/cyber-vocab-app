@@ -1915,6 +1915,9 @@
         starred: {},     // { wordLower: true }
         deletedWords: {},
         answerHistory: [], // [{ word, meaning, mode, correct, skip, ts }]
+        bossCodex: {},     // { bossId: { count, highest, rarities: { white: n, ... } } }
+        activeBoss: null,  // { id, rarity, hp, maxHp, turnsLeft, maxTurns }
+        bossEnabled: true,
         soundOn: true,
         accent: 'en-US',
         fontSize: '11.5',
@@ -2131,6 +2134,8 @@
           state.stats.starred = state.stats.starred || {};
           state.stats.deletedWords = state.stats.deletedWords || {};
           state.stats.answerHistory = Array.isArray(state.stats.answerHistory) ? state.stats.answerHistory : [];
+          state.stats.bossCodex = state.stats.bossCodex || {};
+          if (typeof state.stats.bossEnabled !== 'boolean') state.stats.bossEnabled = true;
           if ((state.stats.uiScaleVer || 0) < 2) {
             state.stats.fontSize = '11.5';
             state.stats.uiScaleVer = 2;
@@ -2139,6 +2144,8 @@
         } else {
           state.stats.deletedWords = {};
           state.stats.answerHistory = [];
+          state.stats.bossCodex = {};
+          state.stats.bossEnabled = true;
         }
       } catch (_) {
         state.stats.deletedWords = {};
@@ -2211,6 +2218,7 @@
       if (theme === 'cyber') document.body.removeAttribute('data-theme');
       else document.body.setAttribute('data-theme', theme);
       document.body.classList.toggle('no-fx', state.stats.fxOn === false);
+      document.body.classList.toggle('no-boss', state.stats.bossEnabled === false);
       state.quiz.autoNextChoice = !!state.stats.autoNextChoice;
     }
 
@@ -2221,6 +2229,8 @@
       if (elTh) elTh.value = state.stats.theme || 'cyber';
       const elFx = document.getElementById('setFxToggle');
       if (elFx) elFx.checked = state.stats.fxOn !== false;
+      const elBoss = document.getElementById('setBossToggle');
+      if (elBoss) elBoss.checked = state.stats.bossEnabled !== false;
       const elAcc = document.getElementById('setAccentSelect');
       if (elAcc) elAcc.value = state.stats.accent || 'en-US';
       const elRate = document.getElementById('setSpeechRate');
@@ -2446,6 +2456,7 @@
       if (state.stats.answerHistory.length > 500) {
         state.stats.answerHistory.length = 500;
       }
+      handleBossTurn(isCorrect);
       saveStats();
       saveQuizSession();
     }
