@@ -4117,41 +4117,111 @@
 
         const b = state.stats.activeBoss;
         if (!b) return;
+        const meta = BOSS_BY_ID[b.id] || BOSS_TYPES[0];
         const tier = RARITY_BY_KEY[b.rarity] || BOSS_RARITIES[0];
+        const quizSec = document.getElementById('tab-quiz');
+        const onQuizTab = !!(quizSec && quizSec.classList.contains('active'));
+        const enraged = b.hp > 0 && b.hp <= b.maxHp * 0.5;
 
+        // Dynamic live color shifting around each rarity's palette
+        const shift = Math.sin(t * (enraged ? 3.4 : 1.5)) * 22;
         let primary = tier.color;
         let secondary = '#ff00c8';
         if (tier.key === 'rainbow') {
-          const hue = (t * 95) % 360;
-          primary = `hsl(${hue}, 100%, 62%)`;
-          secondary = `hsl(${(hue + 140) % 360}, 100%, 62%)`;
+          const hue = (t * 115) % 360;
+          primary = `hsl(${hue}, 100%, 64%)`;
+          secondary = `hsl(${(hue + 145) % 360}, 100%, 64%)`;
         } else if (tier.key === 'white') {
-          secondary = '#94a3b8';
+          primary = `hsl(${210 + shift}, 25%, ${85 + Math.sin(t * 2) * 8}%)`;
+          secondary = `hsl(${190 + shift * 1.4}, 90%, 66%)`;
         } else if (tier.key === 'blue') {
-          secondary = '#00f3ff';
+          primary = `hsl(${198 + shift}, 95%, 60%)`;
+          secondary = `hsl(${175 + shift * 1.2}, 100%, 60%)`;
         } else if (tier.key === 'purple') {
-          secondary = '#ff00c8';
+          primary = `hsl(${278 + shift}, 92%, 68%)`;
+          secondary = `hsl(${318 + shift}, 100%, 62%)`;
         } else if (tier.key === 'gold') {
-          secondary = '#ff9900';
+          primary = `hsl(${46 + shift * 0.6}, 98%, 58%)`;
+          secondary = `hsl(${22 + shift}, 100%, 58%)`;
         } else if (tier.key === 'red') {
-          secondary = '#ffe600';
+          primary = `hsl(${348 + shift * 0.5}, 100%, 58%)`;
+          secondary = `hsl(${40 + shift}, 100%, 58%)`;
+        }
+        if (enraged && tier.key !== 'rainbow' && Math.sin(t * 9) > 0.65) {
+          secondary = '#ff2a5f';
         }
 
         const shakeX = bossFx.shake > 0.2 ? (Math.random() - 0.5) * bossFx.shake * 2 : 0;
         const shakeY = bossFx.shake > 0.2 ? (Math.random() - 0.5) * bossFx.shake * 2 : 0;
-        bossFx.shake *= 0.85;
-        bossFx.hitFlash *= 0.86;
+        bossFx.shake *= 0.84;
+        bossFx.knockY *= 0.86;
+        bossFx.hitFlash *= 0.85;
         bossFx.fadeOut *= 0.92;
+        bossFx.beamLife *= 0.84;
 
-        const baseR = Math.min(w, h) * 0.36;
-        const pulseR = baseR * (1 + Math.sin(t * 2.1) * 0.032);
-        const cx = w * 0.5 + shakeX;
-        const cy = h * 0.42 + Math.sin(t * 1.2) * (h * 0.015) + shakeY;
+        // Place Boss prominently in the LOWER HALF of the Quiz screen so player clearly sees what they are fighting!
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const driftX = onQuizTab ? Math.sin(t * 0.85) * (w * 0.085) : 0;
+        const driftY = Math.sin(t * 1.55) * (h * 0.022);
+        const baseR = onQuizTab ? Math.min(w * 0.26, h * 0.165) : Math.min(w, h) * 0.28;
+        const pulseR = baseR * (1 + Math.sin(t * (enraged ? 3.5 : 2.0)) * 0.04);
+        const cx = w * 0.5 + driftX + shakeX;
+        const cy = (onQuizTab ? h * 0.72 : h * 0.45) + driftY + bossFx.knockY + shakeY;
+        bossFx.lastCx = cx;
+        bossFx.lastCy = cy;
 
+        // Holographic Battle Stage Radar Ring beneath Boss on Quiz Tab
+        if (onQuizTab) {
+          ctx.save();
+          ctx.strokeStyle = primary;
+          ctx.globalAlpha = 0.26;
+          ctx.lineWidth = 1.4 * dpr;
+          ctx.beginPath();
+          ctx.ellipse(w * 0.5, h * 0.84, baseR * 1.35, baseR * 0.24, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 0.16;
+          ctx.beginPath();
+          ctx.ellipse(w * 0.5, h * 0.84, baseR * 0.82, baseR * 0.14, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Hit Attack Laser Beam shooting down into Boss
+        if (bossFx.beamLife > 0.06 && onQuizTab) {
+          ctx.save();
+          ctx.strokeStyle = bossFx.beamColor;
+          ctx.shadowColor = bossFx.beamColor;
+          ctx.shadowBlur = 18;
+          ctx.globalAlpha = bossFx.beamLife * 0.9;
+          ctx.lineWidth = (4 + bossFx.beamLife * 6) * dpr;
+          ctx.beginPath();
+          ctx.moveTo(w * 0.5, h * 0.28);
+          ctx.lineTo(cx, cy);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw Animated Multi-Part Geometric Clockwork Boss
         ctx.save();
-        ctx.globalAlpha = Math.max(0.24, 0.72 - bossFx.fadeOut * 0.45);
-        drawGeometryBoss(ctx, cx, cy, pulseR, b.id, primary, secondary, t, bossFx.hitFlash);
+        const targetAlpha = onQuizTab ? 0.92 : 0.22;
+        ctx.globalAlpha = Math.max(0.14, targetAlpha - bossFx.fadeOut * 0.5);
+        drawGeometryBoss(ctx, cx, cy, pulseR, b.id, primary, secondary, t, bossFx.hitFlash, enraged);
         ctx.restore();
+
+        // Clear Boss Nameplate directly beneath Boss on Lower Half (so player knows exactly what Boss they're fighting!)
+        if (onQuizTab) {
+          ctx.save();
+          const fontSize = Math.max(11, Math.round(12.5 * dpr));
+          ctx.font = `800 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = primary;
+          ctx.shadowColor = primary;
+          ctx.shadowBlur = 10;
+          ctx.globalAlpha = 0.92;
+          const statusTag = enraged ? ' 🔥狂暴' : '';
+          ctx.fillText(`[${tier.label}] ${meta.name} (${meta.code})${statusTag}`, w * 0.5, Math.min(h - 62 * dpr, cy + pulseR * 1.36));
+          ctx.restore();
+        }
 
         // Shockwave rings
         for (let i = bossFx.rings.length - 1; i >= 0; i--) {
@@ -4161,8 +4231,8 @@
           if (rg.life <= 0) { bossFx.rings.splice(i, 1); continue; }
           ctx.save();
           ctx.strokeStyle = rg.color;
-          ctx.globalAlpha = rg.life * 0.55;
-          ctx.lineWidth = 2.5;
+          ctx.globalAlpha = rg.life * 0.62;
+          ctx.lineWidth = 2.5 * dpr;
           ctx.beginPath();
           ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
           ctx.stroke();
@@ -4180,10 +4250,27 @@
           if (p.life <= 0) { bossFx.particles.splice(i, 1); continue; }
           ctx.save();
           ctx.fillStyle = p.color;
-          ctx.globalAlpha = p.life * 0.85;
+          ctx.globalAlpha = p.life * 0.9;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, p.size * dpr, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating Neon Damage Numbers (-21 / 擊破!)
+        for (let i = bossFx.floats.length - 1; i >= 0; i--) {
+          const fl = bossFx.floats[i];
+          fl.y += fl.vy * dpr;
+          fl.life -= 0.024;
+          if (fl.life <= 0) { bossFx.floats.splice(i, 1); continue; }
+          ctx.save();
+          ctx.font = `900 ${Math.round(18 * dpr)}px ui-monospace, monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = fl.color;
+          ctx.shadowColor = fl.color;
+          ctx.shadowBlur = 12;
+          ctx.globalAlpha = Math.min(1, fl.life * 1.4);
+          ctx.fillText(fl.text, fl.x, fl.y);
           ctx.restore();
         }
       }
