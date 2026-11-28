@@ -1968,8 +1968,15 @@
           state.stats.mastered = state.stats.mastered || {};
           state.stats.starred = state.stats.starred || {};
           state.stats.deletedWords = state.stats.deletedWords || {};
+          state.stats.answerHistory = Array.isArray(state.stats.answerHistory) ? state.stats.answerHistory : [];
+          if ((state.stats.uiScaleVer || 0) < 2) {
+            state.stats.fontSize = '11.5';
+            state.stats.uiScaleVer = 2;
+            saveStats();
+          }
         } else {
           state.stats.deletedWords = {};
+          state.stats.answerHistory = [];
         }
       } catch (_) {
         state.stats.deletedWords = {};
@@ -2036,7 +2043,7 @@
 
     // ==================== HUD, SETTINGS & NAVIGATION ====================
     function applyVisualSettings() {
-      const fs = state.stats.fontSize || '13';
+      const fs = state.stats.fontSize || '11.5';
       document.documentElement.style.setProperty('--base-font-size', fs + 'px');
       const theme = state.stats.theme || 'cyber';
       if (theme === 'cyber') document.body.removeAttribute('data-theme');
@@ -2047,7 +2054,7 @@
 
     function syncSettingsUi() {
       const elFs = document.getElementById('setFontSize');
-      if (elFs) elFs.value = String(state.stats.fontSize || '13');
+      if (elFs) elFs.value = String(state.stats.fontSize || '11.5');
       const elTh = document.getElementById('setTheme');
       if (elTh) elTh.value = state.stats.theme || 'cyber';
       const elFx = document.getElementById('setFxToggle');
