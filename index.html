@@ -3517,9 +3517,15 @@
     const bossFx = {
       hitFlash: 0,
       shake: 0,
+      knockY: 0,
       fadeOut: 0,
+      beamLife: 0,
+      beamColor: '#00f3ff',
+      lastCx: 200,
+      lastCy: 480,
       particles: [],
-      rings: []
+      rings: [],
+      floats: []
     };
 
     function rollBossRarity() {
@@ -3553,24 +3559,34 @@
       return Math.round(15 * (1 + (c - 1) * 0.10));
     }
 
-    function triggerBossParticles(count, color, speed = 4) {
+    function triggerBossParticles(count, color, speed = 4, dmgText = '') {
       const canvas = document.getElementById('bossBackdropCanvas');
       if (!canvas) return;
-      const cx = canvas.width / 2;
-      const cy = canvas.height * 0.44;
+      const cx = bossFx.lastCx || canvas.width / 2;
+      const cy = bossFx.lastCy || canvas.height * 0.72;
       for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = (0.6 + Math.random() * 1.4) * speed;
+        const spd = (0.6 + Math.random() * 1.5) * speed;
         bossFx.particles.push({
           x: cx, y: cy,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
           life: 1,
-          size: 1.5 + Math.random() * 3,
+          size: 1.8 + Math.random() * 3.4,
           color
         });
       }
-      bossFx.rings.push({ x: cx, y: cy, r: 24, maxR: Math.min(canvas.width, canvas.height) * 0.45, life: 1, color });
+      bossFx.rings.push({ x: cx, y: cy, r: 22, maxR: Math.min(canvas.width, canvas.height) * 0.38, life: 1, color });
+      if (dmgText) {
+        bossFx.floats.push({
+          x: cx + (Math.random() - 0.5) * 36,
+          y: cy - 28,
+          vy: -1.9,
+          life: 1,
+          text: dmgText,
+          color
+        });
+      }
     }
 
     function updateBossMiniHud() {
@@ -3638,14 +3654,17 @@
         const dmg = calcBossAttack(state.stats.combo || 1);
         b.hp = Math.max(0, b.hp - dmg);
         bossFx.hitFlash = 1;
-        bossFx.shake = 10;
+        bossFx.shake = 12;
+        bossFx.knockY = 18;
+        bossFx.beamLife = 1;
         const pColor = tier.key === 'rainbow' ? `hsl(${(Date.now() / 8) % 360}, 100%, 65%)` : tier.color;
-        triggerBossParticles(14, pColor, 3.2);
+        bossFx.beamColor = pColor;
+        triggerBossParticles(18, pColor, 3.6, `-${dmg}`);
 
         if (b.hp <= 0) {
           recordBossCapture(b.id, b.rarity);
           state.stats.xp = (state.stats.xp || 0) + tier.xp;
-          triggerBossParticles(36, pColor, 6.2);
+          triggerBossParticles(42, pColor, 6.8, '擊破!');
           showToast(`🏆 擊破並收錄 [${tier.label}] ${meta.name} (+${tier.xp} XP)`, 'success');
           spawnNewBoss(b.id);
           return;
@@ -3707,12 +3726,16 @@
       ctx.stroke();
     }
 
-    function drawGeometryBoss(ctx, cx, cy, R, shapeId, color, secColor, t, hitFlash = 0) {
+    function drawGeometryBoss(ctx, cx, cy, R, shapeId, color, secColor, t, hitFlash = 0, enraged = false) {
       const bossObj = BOSS_BY_ID[shapeId] || BOSS_TYPES[0];
       const bp = bossObj.bp || { core: shapeId, teeth: 14, sub: 4, pistons: 4, sides: 6, tick: 1, spd: 0.75 };
       const core = bp.core || shapeId;
-      const spd = bp.spd || 0.75;
+      const spd = (bp.spd || 0.75) * (enraged ? 1.55 : 1.0);
       const tt = t * spd;
+      // Cyclic geometric phase morph (armor plates expand/contract & shape transforms!)
+      const morph = 0.5 + 0.5 * Math.sin(t * (enraged ? 2.4 : 1.15));
+      const plateExpand = 1 + morph * (enraged ? 0.16 : 0.09);
+
       // Mechanical escapement step-tick + smooth motion
       const tickAngle = bp.tick
         ? (Math.floor(tt * 2) + Math.pow(Math.min(1, (tt * 2) % 1), 3)) * ((Math.PI * 2) / Math.max(6, bp.teeth))
@@ -3723,43 +3746,58 @@
       const strokeCol = hitFlash > 0.25 ? '#ffffff' : color;
       ctx.strokeStyle = strokeCol;
       ctx.fillStyle = strokeCol;
-      ctx.lineWidth = Math.max(1.2, R * 0.017);
-      ctx.shadowBlur = Math.min(30, R * 0.24);
+      ctx.lineWidth = Math.max(1.3, R * 0.019);
+      ctx.shadowBlur = Math.min(34, R * 0.28);
       ctx.shadowColor = strokeCol;
 
-      // Silhouette glow core (makes boss silhouette unmistakably readable behind frosted glass)
-      const grad = ctx.createRadialGradient(0, 0, R * 0.05, 0, 0, R * 1.18);
-      grad.addColorStop(0, hitFlash > 0.25 ? 'rgba(255,255,255,0.45)' : 'rgba(10,16,42,0.55)');
-      grad.addColorStop(0.55, 'rgba(5,8,24,0.32)');
+      // Dark silhouette glow core
+      const grad = ctx.createRadialGradient(0, 0, R * 0.05, 0, 0, R * 1.25);
+      grad.addColorStop(0, hitFlash > 0.25 ? 'rgba(255,255,255,0.55)' : 'rgba(12,18,48,0.68)');
+      grad.addColorStop(0.55, 'rgba(5,8,24,0.38)');
       grad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(0, 0, R * 1.18, 0, Math.PI * 2);
+      ctx.arc(0, 0, R * 1.25, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = strokeCol;
 
-      // Outer Interlocking Mechanical Gear Ring (clockwork ticks!)
-      ctx.globalAlpha = 0.65;
-      drawGearRing(ctx, 0, 0, R * 1.08, R * 0.96, bp.teeth || 14, tickAngle);
-      ctx.globalAlpha = 0.34;
+      // Morphing Detached Arc Armor Wings (expand & rotate independently!)
+      if (R >= 26) {
+        const wingCount = Math.max(3, Math.min(6, bp.sub || 4));
+        ctx.globalAlpha = 0.72;
+        ctx.strokeStyle = secColor;
+        const wingR = R * 1.16 * plateExpand;
+        for (let i = 0; i < wingCount; i++) {
+          const a0 = -tt * 0.55 + (i * Math.PI * 2) / wingCount;
+          ctx.beginPath();
+          ctx.arc(0, 0, wingR, a0, a0 + (Math.PI / wingCount) * (0.7 + morph * 0.4));
+          ctx.stroke();
+        }
+        ctx.strokeStyle = strokeCol;
+      }
+
+      // Outer Interlocking Mechanical Gear Ring (clockwork ticks + breathing transform)
+      ctx.globalAlpha = 0.78;
+      drawGearRing(ctx, 0, 0, R * 1.06 * (1 + morph * 0.04), R * 0.94, bp.teeth || 14, tickAngle);
+      ctx.globalAlpha = 0.4;
       ctx.beginPath();
-      ctx.arc(0, 0, R * 0.89, 0, Math.PI * 2);
+      ctx.arc(0, 0, R * 0.87, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Meshing Satellite Sub-Gears rotating in synchronized opposite ratio
+      // Meshing Satellite Sub-Gears rotating in synchronized opposite ratio & shifting radially
       const subCount = bp.sub || 0;
       if (subCount > 0 && R >= 26) {
-        const subR = R * 0.21;
-        const orbitR = R * 1.12;
-        ctx.globalAlpha = 0.52;
+        const subR = R * (0.19 + morph * 0.03);
+        const orbitR = R * (1.06 + morph * 0.12);
+        ctx.globalAlpha = 0.68;
         ctx.strokeStyle = secColor;
         for (let i = 0; i < subCount; i++) {
-          const a = -tt * 0.25 + (i * Math.PI * 2) / subCount;
+          const a = -tt * 0.32 + (i * Math.PI * 2) / subCount;
           const sx = Math.cos(a) * orbitR;
           const sy = Math.sin(a) * orbitR;
-          drawGearRing(ctx, sx, sy, subR, subR * 0.76, 8, -tickAngle * 2.2 + i);
+          drawGearRing(ctx, sx, sy, subR, subR * 0.74, 8, -tickAngle * 2.2 + i);
           ctx.beginPath();
-          ctx.arc(sx, sy, subR * 0.26, 0, Math.PI * 2);
+          ctx.arc(sx, sy, subR * 0.28, 0, Math.PI * 2);
           ctx.stroke();
         }
       }
@@ -3767,25 +3805,25 @@
       // Reciprocating Mechanical Pistons / Energy Shutters
       const pCount = bp.pistons || 0;
       if (pCount > 0) {
-        ctx.globalAlpha = 0.58;
+        ctx.globalAlpha = 0.66;
         ctx.strokeStyle = secColor;
-        const ext = 0.56 + Math.sin(tt * 2.6) * 0.14;
+        const ext = 0.50 + Math.sin(tt * 2.8) * 0.22;
         for (let i = 0; i < pCount; i++) {
           const a = tickAngle * 0.5 + (i * Math.PI * 2) / pCount;
           ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * R * 0.36, Math.sin(a) * R * 0.36);
+          ctx.moveTo(Math.cos(a) * R * 0.30, Math.sin(a) * R * 0.30);
           ctx.lineTo(Math.cos(a) * R * ext, Math.sin(a) * R * ext);
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(Math.cos(a) * R * ext, Math.sin(a) * R * ext, R * 0.032, 0, Math.PI * 2);
+          ctx.arc(Math.cos(a) * R * ext, Math.sin(a) * R * ext, R * 0.036, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // Inner Geometric Boss Core
-      ctx.globalAlpha = 0.95;
+      // Inner Geometric Boss Core (smooth morph scaling)
+      ctx.globalAlpha = 0.96;
       ctx.strokeStyle = strokeCol;
-      const coreR = R * 0.78;
+      const coreR = R * (0.74 + morph * 0.08);
 
       switch (core) {
         case 'cube': {
