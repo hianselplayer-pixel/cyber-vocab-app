@@ -31,6 +31,14 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Normalize Keystore Alias
+        run: |
+          ALIAS=$(keytool -list -keystore app/cybervocab.p12 -storetype PKCS12 -storepass cybervocab | grep -i PrivateKeyEntry | head -n1 | cut -d',' -f1)
+          echo "Detected alias: $ALIAS"
+          if [ -n "$ALIAS" ] && [ "$ALIAS" != "cybervocab" ]; then
+            keytool -changealias -keystore app/cybervocab.p12 -storetype PKCS12 -storepass cybervocab -alias "$ALIAS" -destalias cybervocab
+          fi
+
       - name: Build Android APK
         run: gradle assembleDebug --no-daemon
 
