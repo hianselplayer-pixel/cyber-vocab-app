@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "865565084321",
+    "project_id": "cyber-vocab-app",
+    "storage_bucket": "cyber-vocab-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:865565084321:android:80925192c5fc9a4bd07ee0",
+        "android_client_info": {
+          "package_name": "com.cybervocab.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBK93f1Wm9Nru_yc4K2I4wcijc7u3nPnGY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

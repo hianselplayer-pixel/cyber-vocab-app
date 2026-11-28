@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.speech.tts.TextToSpeech;
+import android.util.Base64;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
@@ -30,6 +31,14 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.auth.AuthResult;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.OAuthProvider;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.FirebaseFirestore;
+
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -41,7 +50,9 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -60,6 +71,9 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
     private ValueCallback<Uri[]> filePathCallback;
     private long lastBackPressMs = 0L;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    private FirebaseAuth firebaseAuth;
+    private FirebaseFirestore firestore;
 
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -90,6 +104,11 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         window.setStatusBarColor(Color.parseColor("#05060F"));
         window.setNavigationBarColor(Color.parseColor("#070A18"));
 
+        try {
+            firebaseAuth = FirebaseAuth.getInstance();
+            firestore = FirebaseFirestore.getInstance();
+        } catch (Exception ignored) {}
+
         tts = new TextToSpeech(this, this);
 
         webView = new WebView(this);
@@ -110,7 +129,13 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         settings.setLoadWithOverviewMode(true);
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidNative");
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                pushAuthStateToWeb();
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
@@ -161,6 +186,7 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         });
 
         loadCurrentAppHtml();
+        checkPendingGoogleSignIn();
         checkOtaUpdate(false);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -183,6 +209,104 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
                 );
             }
         });
+    }
+
+    private void checkPendingGoogleSignIn() {
+        if (firebaseAuth == null) return;
+        Task<AuthResult> pending = firebaseAuth.getPendingAuthResult();
+        if (pending != null) {
+            pending.addOnSuccessListener(authResult -> {
+                pushAuthStateToWeb();
+                pullCloudSaveNative();
+            }).addOnFailureListener(e ->
+                    Toast.makeText(MainActivity.this, "Google 登入失敗：" + e.getMessage(), Toast.LENGTH_LONG).show()
+            );
+        }
+    }
+
+    private String serializeUser(FirebaseUser user) {
+        if (user == null) return "";
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("uid", user.getUid());
+            obj.put("email", user.getEmail() != null ? user.getEmail() : "");
+            obj.put("displayName", user.getDisplayName() != null ? user.getDisplayName() : "");
+            obj.put("photoURL", user.getPhotoUrl() != null ? user.getPhotoUrl().toString() : "");
+            return obj.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void pushAuthStateToWeb() {
+        if (webView == null || firebaseAuth == null) return;
+        String json = serializeUser(firebaseAuth.getCurrentUser());
+        String b64 = Base64.encodeToString(json.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+        runOnUiThread(() -> webView.evaluateJavascript(
+                "if (typeof window.__CYBER_AUTH_STATE__ === 'function') { window.__CYBER_AUTH_STATE__('" + b64 + "'); }",
+                null
+        ));
+    }
+
+    private void notifyCloudResultToWeb(String status, String msg) {
+        if (webView == null) return;
+        String b64Msg = Base64.encodeToString((msg == null ? "" : msg).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+        runOnUiThread(() -> webView.evaluateJavascript(
+                "if (typeof window.__CYBER_CLOUD_STATUS__ === 'function') { window.__CYBER_CLOUD_STATUS__('" + status + "', '" + b64Msg + "'); }",
+                null
+        ));
+    }
+
+    private void pullCloudSaveNative() {
+        if (firebaseAuth == null || firestore == null) return;
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        if (user == null) return;
+        DocumentReference docRef = firestore.collection("users").document(user.getUid())
+                .collection("saves").document("main");
+        docRef.get().addOnSuccessListener(snapshot -> {
+            if (snapshot != null && snapshot.exists()) {
+                String payload = snapshot.getString("payload");
+                Long updatedAt = snapshot.getLong("updatedAt");
+                if (payload != null && !payload.isEmpty()) {
+                    String b64 = Base64.encodeToString(payload.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                    long ts = updatedAt != null ? updatedAt : 0L;
+                    runOnUiThread(() -> webView.evaluateJavascript(
+                            "if (typeof window.__CYBER_CLOUD_PULLED__ === 'function') { window.__CYBER_CLOUD_PULLED__('" + b64 + "', " + ts + "); }",
+                            null
+                    ));
+                    return;
+                }
+            }
+            notifyCloudResultToWeb("empty", "雲端尚無存檔，將自動上傳目前進度");
+        }).addOnFailureListener(e ->
+                notifyCloudResultToWeb("error", "讀取雲端失敗：" + e.getMessage())
+        );
+    }
+
+    private void pushCloudSaveNative(String payloadJson) {
+        if (firebaseAuth == null || firestore == null) return;
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        if (user == null) {
+            notifyCloudResultToWeb("error", "尚未登入 Google 帳號");
+            return;
+        }
+        if (payloadJson == null || payloadJson.isEmpty() || payloadJson.length() > 900000) {
+            notifyCloudResultToWeb("error", "存檔資料大小超出限制");
+            return;
+        }
+        Map<String, Object> doc = new HashMap<>();
+        doc.put("payload", payloadJson);
+        doc.put("updatedAt", System.currentTimeMillis());
+        doc.put("version", 1);
+        String dev = ("Android " + Build.MODEL).trim();
+        if (dev.length() > 120) dev = dev.substring(0, 120);
+        doc.put("device", dev.isEmpty() ? "Android APK" : dev);
+
+        firestore.collection("users").document(user.getUid())
+                .collection("saves").document("main")
+                .set(doc)
+                .addOnSuccessListener(unused -> notifyCloudResultToWeb("saved", "已同步至 Google 雲端"))
+                .addOnFailureListener(e -> notifyCloudResultToWeb("error", "雲端寫入失敗：" + e.getMessage()));
     }
 
     private void loadCurrentAppHtml() {
@@ -306,10 +430,64 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         }
 
         @JavascriptInterface
+        public boolean hasNativeCloudAuth() {
+            return firebaseAuth != null && firestore != null;
+        }
+
+        @JavascriptInterface
+        public String getAuthUserJson() {
+            if (firebaseAuth == null) return "";
+            return serializeUser(firebaseAuth.getCurrentUser());
+        }
+
+        @JavascriptInterface
+        public void signInGoogle() {
+            runOnUiThread(() -> {
+                if (firebaseAuth == null) {
+                    Toast.makeText(MainActivity.this, "Firebase 尚未初始化", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                OAuthProvider.Builder provider = OAuthProvider.newBuilder("google.com");
+                provider.addCustomParameter("prompt", "select_account");
+                firebaseAuth.startActivityForSignInWithProvider(MainActivity.this, provider.build())
+                        .addOnSuccessListener(authResult -> {
+                            Toast.makeText(MainActivity.this, "✅ Google 帳號登入成功！正在同步進度...", Toast.LENGTH_SHORT).show();
+                            pushAuthStateToWeb();
+                            pullCloudSaveNative();
+                        })
+                        .addOnFailureListener(e -> {
+                            Toast.makeText(MainActivity.this, "❌ Google 登入失敗：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                            notifyCloudResultToWeb("error", "登入失敗：" + e.getMessage());
+                        });
+            });
+        }
+
+        @JavascriptInterface
+        public void signOutGoogle() {
+            runOnUiThread(() -> {
+                if (firebaseAuth != null) {
+                    firebaseAuth.signOut();
+                }
+                pushAuthStateToWeb();
+                Toast.makeText(MainActivity.this, "已登出 Google 帳號（本機進度仍保留）", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        @JavascriptInterface
+        public void cloudPullSave() {
+            runOnUiThread(MainActivity.this::pullCloudSaveNative);
+        }
+
+        @JavascriptInterface
+        public void cloudPushSave(String payloadJson) {
+            runOnUiThread(() -> pushCloudSaveNative(payloadJson));
+        }
+
+        @JavascriptInterface
         public String getCurrentOtaVersion() {
             SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             String sha = prefs.getString(KEY_OTA_SHA, "");
-            return sha.isEmpty() ? "內建版" : sha.substring(0, Math.min(7, sha.length()));
+            return sha.isEmpty() ? "v3.0" : sha.substring(0, Math.min(7, sha.length()));
         }
 
         @JavascriptInterface
