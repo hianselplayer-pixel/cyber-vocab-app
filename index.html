@@ -1295,9 +1295,19 @@
     <div id="otaUpdateBanner" class="cyber-card pink-accent" style="display:none; padding: 8px 10px; border-color: var(--neon-green); box-shadow: var(--shadow-green);">
       <div class="field-row" style="justify-content: space-between;">
         <div style="font-size: 0.88rem; font-weight: 800; color: var(--neon-green);">
-          ⚡ 新版已就緒 (<span id="otaNewSha">latest</span>)
+          ⚡ 新版介面已就緒 (<span id="otaNewSha">latest</span>)
         </div>
         <button class="btn btn-sm btn-green" id="btnApplyOtaBanner">🚀 立即套用</button>
+      </div>
+    </div>
+
+    <!-- Native APK In-Place Update Banner (Android Native App v3.1+) -->
+    <div id="apkUpdateBanner" class="cyber-card pink-accent" style="display:none; padding: 8px 10px; border-color: var(--neon-pink); box-shadow: var(--shadow-pink);">
+      <div class="field-row" style="justify-content: space-between;">
+        <div style="font-size: 0.88rem; font-weight: 800; color: #ff8ae8;">
+          📦 發現新版原生 App (<span id="apkNewVer">v3.1</span>)
+        </div>
+        <button class="btn btn-sm btn-pink" id="btnInstallApkBanner">⚡ 一鍵原地更新</button>
       </div>
     </div>
 
@@ -1679,10 +1689,13 @@
         <div class="settings-body">
           <div class="setting-row">
             <div>
-              <div class="setting-row-title" id="otaSettingTitle">雲端自動更新 / 下載手機 App</div>
-              <div class="setting-row-desc" id="otaSettingDesc">檢查 GitHub 最新版本或下載獨立離線檔</div>
+              <div class="setting-row-title" id="otaSettingTitle">雲端自動更新 / 原生 APK 更新</div>
+              <div class="setting-row-desc" id="otaSettingDesc">檢查 GitHub 最新介面與原生 APK 版本</div>
             </div>
-            <button class="btn btn-sm btn-pink" id="btnOpenInstallModal">📲 檢查更新 / 下載</button>
+            <div class="field-row">
+              <button class="btn btn-sm btn-pink" id="btnOpenInstallModal">📲 檢查更新 / 下載</button>
+              <button class="btn btn-sm btn-primary" id="btnManualApkUpdate" style="display:none;">📦 原地更新 APK</button>
+            </div>
           </div>
 
           <div class="setting-row">
@@ -5549,11 +5562,18 @@
       if (IS_ANDROID_APP) {
         const ver = typeof window.AndroidNative.getCurrentOtaVersion === 'function'
           ? window.AndroidNative.getCurrentOtaVersion()
-          : 'v2.3';
+          : 'v3.1';
         const sub = document.querySelector('.brand-sub');
         if (sub) sub.textContent = 'ANDROID APK // OTA: ' + ver;
         const installBtn = document.getElementById('btnOpenInstallModal');
         if (installBtn) installBtn.textContent = '🔄 檢查雲端更新';
+        if (typeof window.AndroidNative.downloadAndInstallApk === 'function') {
+          const manApkBtn = document.getElementById('btnManualApkUpdate');
+          if (manApkBtn) {
+            manApkBtn.style.display = 'inline-flex';
+            manApkBtn.onclick = () => window.AndroidNative.downloadAndInstallApk('https://github.com/hianselplayer-pixel/cyber-vocab-app/releases/latest/download/CyberVocab.apk');
+          }
+        }
       }
       window.__CYBER_OTA_READY__ = (shortSha) => {
         const banner = document.getElementById('otaUpdateBanner');
@@ -5561,6 +5581,21 @@
         if (shaEl) shaEl.textContent = shortSha || 'latest';
         if (banner) banner.style.display = 'block';
         showToast('⚡ 偵測到 GitHub 新版更新，點擊上方橫幅立即套用！', 'success');
+      };
+      window.__CYBER_APK_UPDATE__ = (verName, apkUrl) => {
+        const banner = document.getElementById('apkUpdateBanner');
+        const verEl = document.getElementById('apkNewVer');
+        const btn = document.getElementById('btnInstallApkBanner');
+        if (verEl) verEl.textContent = verName ? ('v' + verName) : '最新版';
+        if (btn) {
+          btn.onclick = () => {
+            if (IS_ANDROID_APP && typeof window.AndroidNative.downloadAndInstallApk === 'function') {
+              window.AndroidNative.downloadAndInstallApk(apkUrl || '');
+            }
+          };
+        }
+        if (banner) banner.style.display = 'block';
+        showToast('📦 發現新版原生 App (v' + (verName || '') + ')，可一鍵原地更新！', 'success');
       };
       window.__CYBER_HANDLE_BACK__ = () => {
         const wm = document.getElementById('wordModal');
