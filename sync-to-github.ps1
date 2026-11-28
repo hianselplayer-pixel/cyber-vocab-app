@@ -101,7 +101,7 @@ function Ensure-Repo-Ready($Cfg) {
 
 function Get-SyncFiles {
   $excludeDirs = @(".git", ".gradle", "build", ".idea")
-  $excludeFiles = @(".github-sync.json", "serve.ps1")
+  $excludeFiles = @(".github-sync.json", "serve.ps1", "CyberVocab.apk")
   $all = Get-ChildItem -Path $root -Recurse -File -Force
   $selected = @()
 

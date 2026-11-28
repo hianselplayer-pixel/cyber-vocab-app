@@ -7,3 +7,4 @@ local.properties
 *.iml
 .github-sync.json
 serve.ps1
+*.apk
