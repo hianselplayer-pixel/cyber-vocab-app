@@ -74,17 +74,22 @@
 
     html {
       font-size: var(--base-font-size);
+      background-color: var(--bg-void);
     }
 
     html, body {
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background-color: var(--bg-void);
       color: var(--text-main);
       font-family: var(--font-sans);
       overflow-x: hidden;
       line-height: 1.45;
+    }
+
+    body {
+      background: transparent;
+      position: relative;
     }
 
     /* Cyber Grid & Ambient Neon Background */
@@ -99,7 +104,7 @@
         linear-gradient(rgba(0, 243, 255, 0.045) 1px, transparent 1px),
         linear-gradient(90deg, rgba(0, 243, 255, 0.045) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 34px 34px;
-      z-index: -2;
+      z-index: 0;
       pointer-events: none;
     }
 
@@ -115,8 +120,8 @@
         transparent 3px
       );
       pointer-events: none;
-      z-index: -1;
-      opacity: 0.4;
+      z-index: 0;
+      opacity: 0.35;
     }
 
     /* Scrollbar */
@@ -127,6 +132,8 @@
 
     /* Layout Container */
     .app-shell {
+      position: relative;
+      z-index: 5;
       max-width: 960px;
       margin: 0 auto;
       padding: 8px 10px calc(var(--nav-height) + 22px + env(safe-area-inset-bottom, 0px));
@@ -1150,19 +1157,53 @@
       color: var(--text-sub);
     }
 
-    /* Backdrop Geometric Boss Canvas */
+    /* Backdrop Geometric Boss Canvas (ALWAYS above body void, directly behind frosted UI) */
     #bossBackdropCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: -1;
+      z-index: 1;
       pointer-events: none;
-      opacity: 0.92;
+      opacity: 1;
       transition: opacity 0.3s ease;
     }
     body.no-boss #bossBackdropCanvas,
-    body.no-boss #bossMiniHud { display: none !important; }
+    body.no-boss #bossMiniHud,
+    body.no-boss #bossViewportFrame { display: none !important; }
+
+    /* Transparent Window Below Quiz Card Showing Imposing Boss Arena */
+    .boss-viewport-frame {
+      position: relative;
+      height: 220px;
+      margin-top: 8px;
+      border-radius: var(--radius-lg);
+      border: 1px dashed rgba(0, 243, 255, 0.22);
+      background: radial-gradient(circle at 50% 55%, rgba(0, 243, 255, 0.05), transparent 72%);
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+    }
+    .boss-viewport-frame::before,
+    .boss-viewport-frame::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: var(--neon-cyan);
+      border-style: solid;
+      opacity: 0.65;
+    }
+    .boss-viewport-frame::before {
+      top: 6px; left: 6px;
+      border-width: 2px 0 0 2px;
+    }
+    .boss-viewport-frame::after {
+      bottom: 6px; right: 6px;
+      border-width: 0 2px 2px 0;
+    }
 
     /* Ultra-Slim Non-Intrusive Boss Bar */
     .boss-mini-hud {
@@ -1349,6 +1390,9 @@
         <!-- Pure Question Arena -->
         <div id="quizArena"></div>
       </div>
+
+      <!-- Clear Unobstructed Boss Viewport Frame Below Question -->
+      <div class="boss-viewport-frame" id="bossViewportFrame"></div>
     </section>
 
     <!-- ==================== TAB 2: 題庫與範圍編輯 (2合1 含批量匯入) ==================== -->
