@@ -1219,24 +1219,25 @@
       <div class="cyber-card">
         <div class="section-title">
           <span>📚 題庫管理中心 (<span id="manageCount">0</span> 筆)</span>
-          <div class="field-row">
-            <button class="btn btn-sm btn-primary" id="btnAddWord">➕ 新增單字</button>
-            <button class="btn btn-sm btn-green" id="btnResetDefault" title="將缺少的內建單字累計補回，不會刪除您的自訂單字">➕ 補回內建題庫</button>
-          </div>
+          <button class="btn btn-sm btn-primary" id="btnAddWord">➕ 新增單字</button>
         </div>
 
-        <div class="field-row" style="margin-bottom: 12px;">
-          <input type="search" id="manageSearch" class="input" placeholder="🔍 搜尋單字、中文翻譯或例句..." style="flex: 2; min-width: 190px;" />
-          <select id="manageCategoryFilter" class="select" style="flex: 1; min-width: 150px;"></select>
+        <div class="field-row" style="margin-bottom: 8px;">
+          <input type="search" id="manageSearch" class="input" placeholder="🔍 搜尋單字、中文翻譯或例句..." style="flex: 2; min-width: 170px;" />
+          <select id="manageCategoryFilter" class="select" style="flex: 1; min-width: 135px;"></select>
         </div>
 
-        <div class="field-row" style="margin-bottom: 12px; justify-content: space-between;">
-          <div class="field-row">
-            <button class="btn btn-sm btn-ghost" id="btnExportCurrentCsv">📤 匯出目前題庫 CSV</button>
-            <button class="btn btn-sm btn-ghost" id="btnExportCurrentJson">📤 匯出目前題庫 JSON</button>
+        <details class="settings-details" style="margin-bottom: 8px;">
+          <summary class="settings-summary" style="padding: 8px 11px; font-size: 0.88rem;">🧰 題庫匯出、補回與清空工具</summary>
+          <div class="settings-body" style="padding: 9px;">
+            <div class="field-row">
+              <button class="btn btn-sm btn-ghost" id="btnExportCurrentCsv">📤 匯出 CSV</button>
+              <button class="btn btn-sm btn-ghost" id="btnExportCurrentJson">📤 匯出 JSON</button>
+              <button class="btn btn-sm btn-green" id="btnResetDefault" title="將缺少的內建單字累計補回，不會刪除您的自訂單字">➕ 補回內建題庫</button>
+              <button class="btn btn-sm btn-danger" id="btnDeleteCategoryWords" title="刪除目前篩選範圍的所有單字">🗑️ 清空此範圍</button>
+            </div>
           </div>
-          <button class="btn btn-sm btn-danger" id="btnDeleteCategoryWords" title="刪除目前篩選範圍的所有單字">🗑️ 清空此範圍</button>
-        </div>
+        </details>
 
         <div class="vocab-list" id="vocabList"></div>
       </div>
@@ -1244,55 +1245,55 @@
 
     <!-- ==================== TAB 3: 批量匯入 ==================== -->
     <section id="tab-import" class="tab-section">
-      <div class="cyber-card">
-        <div class="section-title">
-          <span>📄 1. 標準空白範本下載</span>
-        </div>
-        <p style="font-size: 13px; color: var(--text-sub); margin-top: 0;">
-          下載空白範本填寫後再上傳（CSV 含 UTF-8 BOM，手機與 Excel 開啟不亂碼）：
-        </p>
-        <div class="field-row">
-          <button class="btn btn-green" id="btnDownloadCsvTpl">📥 下載空白 CSV 範本</button>
-          <button class="btn btn-primary" id="btnDownloadJsonTpl">📥 下載空白 JSON 範本</button>
-        </div>
-      </div>
-
-      <div class="cyber-card">
-        <div class="section-title">
-          <span>📂 2. 上傳檔案匯入 (CSV / JSON / TXT)</span>
-        </div>
-        <div class="dropzone" id="fileDropzone">
-          <div style="font-size: 28px; margin-bottom: 6px;">🛸</div>
-          <div style="font-weight: 800; color: var(--neon-cyan); margin-bottom: 4px;">點擊選擇檔案，或拖曳至此處</div>
-          <div style="font-size: 12px; color: var(--text-sub);">支援 .csv、.json、.txt（TXT 格式：單字 | 中文 | 例句 | 範圍）</div>
-          <input type="file" id="fileImportInput" accept=".csv,.json,.txt,text/plain,application/json,text/csv" style="display: none;" />
-        </div>
-      </div>
-
-      <div class="cyber-card pink-accent">
-        <div class="section-title">
-          <span>⚡ 3. 多行文字框快速批次貼上</span>
-          <button class="btn btn-sm btn-ghost" id="btnFillPasteDemo">✨ 填入範例</button>
-        </div>
-        <p style="font-size: 12.5px; color: var(--text-sub); margin-top: 0;">
-          每行一筆，格式：<code style="color: var(--neon-yellow);">單字 | 中文 | 例句 | 範圍</code>（若省略範圍則自動使用下方預設範圍）
-        </p>
-        <div class="form-group">
-          <label class="form-label" for="pasteDefaultCat">未指定範圍時的預設分類名稱：</label>
-          <input type="text" id="pasteDefaultCat" class="input" value="自訂特訓單字" />
-        </div>
-        <textarea id="batchPasteArea" class="textarea" placeholder="quantum | (n.) 量子 | Scientists are building a quantum computer. | 科技進階&#10;resilient | (adj.) 有韌性的 | She stayed resilient during the crisis. | 核心進階"></textarea>
-        <div class="field-row" style="margin-top: 12px; justify-content: space-between;">
-          <label class="toggle-label">
-            <input type="checkbox" id="chkOverwriteDup" checked />
-            重複單字時覆蓋更新
-          </label>
+      <details class="settings-details">
+        <summary class="settings-summary">📄 1. 標準空白範本下載 (CSV / JSON)</summary>
+        <div class="settings-body">
+          <p style="font-size: 0.86rem; color: var(--text-sub); margin: 0;">
+            下載空白範本填寫後再上傳（CSV 含 UTF-8 BOM，手機與 Excel 開啟不亂碼）：
+          </p>
           <div class="field-row">
-            <button class="btn btn-ghost btn-sm" id="btnClearPaste">清除</button>
-            <button class="btn btn-pink" id="btnRunBatchPaste">🚀 立即批次匯入</button>
+            <button class="btn btn-sm btn-green" id="btnDownloadCsvTpl">📥 下載空白 CSV 範本</button>
+            <button class="btn btn-sm btn-primary" id="btnDownloadJsonTpl">📥 下載空白 JSON 範本</button>
           </div>
         </div>
-      </div>
+      </details>
+
+      <details class="settings-details">
+        <summary class="settings-summary">📂 2. 上傳檔案匯入 (CSV / JSON / TXT)</summary>
+        <div class="settings-body">
+          <div class="dropzone" id="fileDropzone">
+            <div style="font-size: 24px; margin-bottom: 4px;">🛸</div>
+            <div style="font-weight: 800; color: var(--neon-cyan); margin-bottom: 3px;">點擊選擇檔案，或拖曳至此處</div>
+            <div style="font-size: 0.82rem; color: var(--text-sub);">支援 .csv、.json、.txt（累計匯入，原題庫不會消失）</div>
+            <input type="file" id="fileImportInput" accept=".csv,.json,.txt,text/plain,application/json,text/csv" style="display: none;" />
+          </div>
+        </div>
+      </details>
+
+      <details class="settings-details pink-accent">
+        <summary class="settings-summary" style="color: #ff8ae8;">⚡ 3. 多行文字框快速批次貼上</summary>
+        <div class="settings-body">
+          <div class="field-row" style="justify-content: space-between;">
+            <span style="font-size: 0.82rem; color: var(--text-sub);">格式：<code style="color: var(--neon-yellow);">單字 | 中文 | 例句 | 範圍</code></span>
+            <button class="btn btn-sm btn-ghost" id="btnFillPasteDemo">✨ 填入範例</button>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="pasteDefaultCat">未指定範圍時的預設分類名稱：</label>
+            <input type="text" id="pasteDefaultCat" class="input" value="自訂特訓單字" />
+          </div>
+          <textarea id="batchPasteArea" class="textarea" placeholder="quantum | (n.) 量子 | Scientists are building a quantum computer. | 科技進階&#10;resilient | (adj.) 有韌性的 | She stayed resilient during the crisis. | 核心進階"></textarea>
+          <div class="field-row" style="justify-content: space-between;">
+            <label class="toggle-label">
+              <input type="checkbox" id="chkOverwriteDup" checked />
+              重複單字時更新內容（新單字一律累計加入）
+            </label>
+            <div class="field-row">
+              <button class="btn btn-ghost btn-sm" id="btnClearPaste">清除</button>
+              <button class="btn btn-sm btn-pink" id="btnRunBatchPaste">🚀 立即批次匯入</button>
+            </div>
+          </div>
+        </div>
+      </details>
     </section>
 
     <!-- ==================== TAB 4: 戰績中心 ==================== -->
@@ -1302,29 +1303,32 @@
           <span>📊 賽博特訓戰績儀表板</span>
           <span class="badge" id="statsRankBadge">CYBER ROOKIE</span>
         </div>
-        <div class="stat-grid" id="statsGrid"></div>
-        <div style="margin-top: 8px;">
-          <div class="form-label">各範圍題庫分布與熟練度</div>
-          <div id="categoryStatsList" style="display: grid; gap: 7px;"></div>
-        </div>
+        <div class="stat-grid" id="statsGrid" style="margin-bottom: 0;"></div>
       </div>
 
-      <div class="cyber-card pink-accent">
-        <div class="section-title">
-          <span>🔥 錯題本自動收錄 (<span id="mistakeCount">0</span>)</span>
-          <div class="field-row">
+      <details class="settings-details">
+        <summary class="settings-summary">📁 各範圍題庫分布與熟練度</summary>
+        <div class="settings-body">
+          <div id="categoryStatsList" style="display: grid; gap: 7px;"></div>
+        </div>
+      </details>
+
+      <details class="settings-details pink-accent">
+        <summary class="settings-summary" style="color: #ff8ae8;">🔥 錯題本自動收錄 (<span id="mistakeCount">0</span>)</summary>
+        <div class="settings-body">
+          <div class="field-row" style="justify-content: flex-end;">
             <button class="btn btn-sm btn-pink" id="btnDrillMistakes">⚡ 立即特訓錯題</button>
             <button class="btn btn-sm btn-ghost" id="btnClearMistakes">清空錯題</button>
           </div>
+          <div id="mistakeList" class="vocab-list" style="max-height: 36vh;"></div>
         </div>
-        <div id="mistakeList" class="vocab-list" style="max-height: 36vh;"></div>
-      </div>
+      </details>
     </section>
 
     <!-- ==================== TAB 5: 系統設定中心 ==================== -->
     <section id="tab-settings" class="tab-section">
       <!-- 1. 外觀與字體設定 -->
-      <details class="settings-details" open>
+      <details class="settings-details">
         <summary class="settings-summary">🎨 外觀與字體設定</summary>
         <div class="settings-body">
           <div class="setting-row">
@@ -1366,7 +1370,7 @@
       </details>
 
       <!-- 2. 語音與學習測驗設定 -->
-      <details class="settings-details" open>
+      <details class="settings-details">
         <summary class="settings-summary">🔊 語音與測驗偏好設定</summary>
         <div class="settings-body">
           <div class="setting-row">
@@ -2256,23 +2260,19 @@
 
         <div class="cloze-input-group">
           <input type="text" id="clozeInput" class="input cloze-input" placeholder="輸入完整英文單字（或輸入 1 跳過）" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-          <div class="cloze-btn-row">
+          <div class="cloze-btn-row" id="clozeActionRow">
             <button class="btn btn-primary" id="btnClozeSubmit">✅ 送出確認</button>
             <button class="btn btn-yellow" id="btnClozeSkip" title="輸入 1 或點擊跳過並顯示答案">⏭️ 跳過 (1)</button>
           </div>
         </div>
 
         <div class="feedback-box" id="clozeFeedback"></div>
-
-        <div class="field-row" style="justify-content: space-between; margin-top: 14px;">
-          <button class="btn btn-ghost btn-sm" id="btnQuizPrev">⬅ 上一題</button>
-          <button class="btn btn-green" id="btnQuizNext" style="min-width: 130px;">下一題 ➡</button>
-        </div>
       `;
 
       const inputEl = document.getElementById('clozeInput');
       const feedbackEl = document.getElementById('clozeFeedback');
       const sentBox = document.getElementById('clozeSentenceBox');
+      const actionRow = document.getElementById('clozeActionRow');
 
       setTimeout(() => { if (inputEl) inputEl.focus(); }, 30);
       if (inputEl) {
@@ -2288,24 +2288,30 @@
 
       document.getElementById('btnClozeSpeak').onclick = () => speakText(item.word);
       document.getElementById('btnToggleStarQuiz').onclick = () => toggleStar(item);
-      document.getElementById('btnQuizPrev').onclick = prevQuestion;
-      document.getElementById('btnQuizNext').onclick = nextQuestion;
 
       function revealClozeResult(kind) {
         state.quiz.answered = true;
         sentBox.innerHTML = highlightWordInSentence(item.sentence, item.word);
+        if (actionRow) {
+          actionRow.innerHTML = `
+            <button class="btn btn-ghost" id="btnQuizPrev">⬅ 上一關</button>
+            <button class="btn btn-green" id="btnQuizNext">下一關 ➡</button>
+          `;
+          document.getElementById('btnQuizPrev').onclick = prevQuestion;
+          document.getElementById('btnQuizNext').onclick = nextQuestion;
+        }
         const title = kind === 'correct'
           ? '✅ 答對了！NEON HIT!'
           : '⏭️ 已跳過本題（已收錄至錯題本）';
         feedbackEl.className = 'feedback-box show ' + (kind === 'correct' ? 'correct' : 'skip');
         feedbackEl.innerHTML = `
-          <div style="font-weight: 800; font-size: 15px; margin-bottom: 6px; color: ${kind === 'correct' ? 'var(--neon-green)' : 'var(--neon-yellow)'};">${title}</div>
-          <div style="font-size: 18px; font-weight: 900; color: #fff; font-family: var(--font-mono); margin-bottom: 4px;">
-            ${escHtml(item.word)} <span style="font-size: 15px; font-weight: 700; color: var(--neon-yellow); font-family: var(--font-sans);">— ${escHtml(item.meaning)}</span>
+          <div style="font-weight: 800; font-size: 1rem; margin-bottom: 5px; color: ${kind === 'correct' ? 'var(--neon-green)' : 'var(--neon-yellow)'};">${title}</div>
+          <div style="font-size: 1.15rem; font-weight: 900; color: #fff; font-family: var(--font-mono); margin-bottom: 4px;">
+            ${escHtml(item.word)} <span style="font-size: 0.96rem; font-weight: 700; color: var(--neon-yellow); font-family: var(--font-sans);">— ${escHtml(item.meaning)}</span>
           </div>
-          <div class="field-row" style="margin-top: 8px;">
+          <div class="field-row" style="margin-top: 6px;">
             <button class="btn btn-sm btn-ghost" id="btnSpeakFullSent">🔊 朗讀完整例句</button>
-            <span style="font-size: 12px; color: var(--text-sub);">再按一次 Enter 進入下一題</span>
+            <span style="font-size: 0.78rem; color: var(--text-sub);">按 Enter 或點「下一關」繼續</span>
           </div>
         `;
         document.getElementById('btnSpeakFullSent').onclick = () => speakText(item.sentence);
@@ -2577,22 +2583,18 @@
 
         <div class="cloze-input-group">
           <input type="text" id="listenInput" class="input cloze-input" placeholder="聽音拼出完整英文單字（或輸入 1 跳過）" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-          <div class="cloze-btn-row">
+          <div class="cloze-btn-row" id="listenActionRow">
             <button class="btn btn-primary" id="btnListenSubmit">✅ 確認拼字</button>
             <button class="btn btn-yellow" id="btnListenSkip">⏭️ 跳過 (1)</button>
           </div>
         </div>
 
         <div class="feedback-box" id="listenFeedback"></div>
-
-        <div class="field-row" style="justify-content: space-between; margin-top: 14px;">
-          <button class="btn btn-ghost btn-sm" id="btnQuizPrev">⬅ 上一題</button>
-          <button class="btn btn-green" id="btnQuizNext" style="min-width: 130px;">下一題 ➡</button>
-        </div>
       `;
 
       const inputEl = document.getElementById('listenInput');
       const feedbackEl = document.getElementById('listenFeedback');
+      const listenActionRow = document.getElementById('listenActionRow');
 
       setTimeout(() => {
         speakText(item.word, state.stats.speechRate || 0.95);
@@ -2604,11 +2606,9 @@
         });
       }
 
-      document.getElementById('btnListenNormal').onclick = () => speakText(item.word, 0.95);
+      document.getElementById('btnListenNormal').onclick = () => speakText(item.word, state.stats.speechRate || 0.95);
       document.getElementById('btnListenSlow').onclick = () => speakText(item.word, 0.65);
-      document.getElementById('btnListenSent').onclick = () => speakText(item.sentence, 0.92);
-      document.getElementById('btnQuizPrev').onclick = prevQuestion;
-      document.getElementById('btnQuizNext').onclick = nextQuestion;
+      document.getElementById('btnListenSent').onclick = () => speakText(item.sentence, state.stats.speechRate || 0.92);
 
       function handleListenSubmit() {
         if (state.quiz.answered) { nextQuestion(); return; }
@@ -2618,13 +2618,21 @@
           const ok = val.toLowerCase() === item.word.toLowerCase();
           state.quiz.answered = true;
           recordAnswer(item, ok, !ok);
+          if (listenActionRow) {
+            listenActionRow.innerHTML = `
+              <button class="btn btn-ghost" id="btnQuizPrev">⬅ 上一關</button>
+              <button class="btn btn-green" id="btnQuizNext">下一關 ➡</button>
+            `;
+            document.getElementById('btnQuizPrev').onclick = prevQuestion;
+            document.getElementById('btnQuizNext').onclick = nextQuestion;
+          }
           feedbackEl.className = 'feedback-box show ' + (ok ? 'correct' : 'skip');
           feedbackEl.innerHTML = `
             <div style="font-weight: 800; color: ${ok ? 'var(--neon-green)' : 'var(--neon-yellow)'}; margin-bottom: 5px;">
               ${ok ? '✅ 聽力拼字完全正確！' : '⏭️ 正確拼法如下：'}
             </div>
-            <div style="font-size: 20px; font-weight: 900; font-family: var(--font-mono); color: #fff;">${escHtml(item.word)}</div>
-            <div style="font-size: 14px; color: var(--text-sub); margin-top: 4px;">${highlightWordInSentence(item.sentence, item.word)}</div>
+            <div style="font-size: 1.2rem; font-weight: 900; font-family: var(--font-mono); color: #fff;">${escHtml(item.word)}</div>
+            <div style="font-size: 0.92rem; color: var(--text-sub); margin-top: 4px;">${highlightWordInSentence(item.sentence, item.word)}</div>
           `;
         } else {
           playSfx('wrong');
