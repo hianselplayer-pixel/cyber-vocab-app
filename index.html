@@ -1286,6 +1286,7 @@
       <div class="hud-actions" style="gap: 5px;">
         <span class="hud-pill" id="hudLevel" style="padding: 2px 7px; font-size: 0.75rem;">LV.1 // 0 XP</span>
         <span class="hud-pill pink" id="hudCombo" style="padding: 2px 7px; font-size: 0.75rem;">🔥 0</span>
+        <button class="btn btn-sm btn-ghost" id="btnHudAccount" title="Google 帳號雲端同步" style="padding: 2px 7px; font-size: 0.75rem;">👤 登入</button>
         <button class="btn btn-sm btn-ghost" id="btnQuickSettings" title="開啟設定" style="padding: 3px 6px;">⚙️</button>
       </div>
     </header>
@@ -1504,6 +1505,33 @@
 
     <!-- ==================== TAB 5: 系統設定中心 ==================== -->
     <section id="tab-settings" class="tab-section">
+      <!-- 0. Google 帳號與跨裝置雲端同步 -->
+      <details class="settings-details pink-accent" id="cloudAccountDetails">
+        <summary class="settings-summary" style="color: var(--neon-green);">👤 Google 帳號與跨裝置同步 (<span id="cloudAccountSummary">未綁定</span>)</summary>
+        <div class="settings-body">
+          <div id="cloudSignedOutBox">
+            <div style="font-size: 0.84rem; color: var(--text-sub); margin-bottom: 8px;">
+              綁定 Google 帳號後，換手機、平板或電腦登入同一個帳號，題庫、68 種幾何 BOSS 圖鑑、XP 與答題進度都會自動雲端同步合併！
+            </div>
+            <button class="btn btn-primary" id="btnGoogleSignIn" style="width: 100%;">🔵 使用 Google 帳號登入並綁定進度</button>
+          </div>
+          <div id="cloudSignedInBox" style="display: none;">
+            <div class="setting-row" style="margin-bottom: 8px;">
+              <div>
+                <div class="setting-row-title" id="cloudUserName">Google 使用者</div>
+                <div class="setting-row-desc" id="cloudUserEmail">user@gmail.com</div>
+                <div class="setting-row-desc" id="cloudSyncStatusText" style="color: var(--neon-cyan); margin-top: 2px;">☁️ 雲端同步已就緒</div>
+              </div>
+              <span class="badge green">已綁定</span>
+            </div>
+            <div class="field-row" style="justify-content: space-between;">
+              <button class="btn btn-sm btn-green" id="btnCloudSyncNow">🔄 立即雙向同步</button>
+              <button class="btn btn-sm btn-danger" id="btnGoogleSignOut">登出 Google</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
       <!-- 1. 外觀與字體設定 -->
       <details class="settings-details">
         <summary class="settings-summary">🎨 外觀與字體設定</summary>
@@ -2199,13 +2227,21 @@
       }
     }
 
+    let isApplyingCloudMerge = false;
+
     function saveVocab() {
       try { localStorage.setItem(STORAGE_KEY_VOCAB, JSON.stringify(state.vocab)); } catch (_) {}
+      if (!isApplyingCloudMerge) {
+        state.stats.lastLocalChangeTs = Date.now();
+        scheduleCloudPush();
+      }
     }
 
     function saveStats() {
+      if (!isApplyingCloudMerge) state.stats.lastLocalChangeTs = Date.now();
       try { localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify(state.stats)); } catch (_) {}
       updateHud();
+      if (!isApplyingCloudMerge) scheduleCloudPush();
     }
 
     function getCategories() {
@@ -2358,6 +2394,7 @@
         };
         localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(payload));
       } catch (_) {}
+      if (!isApplyingCloudMerge) scheduleCloudPush();
     }
 
     function updateQuizControlsSummary() {
@@ -4417,6 +4454,380 @@
           drawGeometryBoss(c, 30, 30, 22, shape, tObj.color, sec, 0.7, 0);
         }
       });
+    }
+
+    // ==================== GOOGLE ACCOUNT & CROSS-DEVICE CLOUD SYNC ====================
+    const FIREBASE_WEB_CONFIG = {
+      apiKey: "AIzaSyBK93f1Wm9Nru_yc4K2I4wcijc7u3nPnGY",
+      authDomain: "cyber-vocab-app.firebaseapp.com",
+      projectId: "cyber-vocab-app",
+      storageBucket: "cyber-vocab-app.firebasestorage.app",
+      messagingSenderId: "865565084321"
+    };
+
+    const cloudState = {
+      user: null,
+      webReady: false,
+      webLoading: false,
+      pushTimer: null,
+      lastSyncedAt: 0
+    };
+
+    function decodeBase64Utf8(b64) {
+      if (!b64) return '';
+      try {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder('utf-8').decode(bytes);
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function hasNativeCloudBridge() {
+      return !!(IS_ANDROID_APP && window.AndroidNative && typeof window.AndroidNative.hasNativeCloudAuth === 'function' && window.AndroidNative.hasNativeCloudAuth());
+    }
+
+    function buildCloudPayloadString() {
+      let sessionObj = null;
+      try { sessionObj = JSON.parse(localStorage.getItem(STORAGE_KEY_SESSION) || 'null'); } catch (_) {}
+      const cleanVocab = state.vocab.map(({ id, word, meaning, sentence, category }) => ({ id, word, meaning, sentence, category }));
+      return JSON.stringify({
+        v: 1,
+        savedAt: state.stats.lastLocalChangeTs || Date.now(),
+        vocab: cleanVocab,
+        stats: state.stats,
+        session: sessionObj
+      });
+    }
+
+    function updateCloudUi(statusText = '') {
+      const u = cloudState.user;
+      const hudBtn = document.getElementById('btnHudAccount');
+      const sumEl = document.getElementById('cloudAccountSummary');
+      const outBox = document.getElementById('cloudSignedOutBox');
+      const inBox = document.getElementById('cloudSignedInBox');
+      const nameEl = document.getElementById('cloudUserName');
+      const emailEl = document.getElementById('cloudUserEmail');
+      const statEl = document.getElementById('cloudSyncStatusText');
+
+      if (u && u.uid) {
+        if (hudBtn) {
+          hudBtn.textContent = '☁️';
+          hudBtn.title = `已綁定 Google：${u.email || u.displayName || '已登入'}`;
+          hudBtn.style.color = 'var(--neon-green)';
+        }
+        if (sumEl) sumEl.textContent = u.displayName || u.email || '已綁定';
+        if (outBox) outBox.style.display = 'none';
+        if (inBox) inBox.style.display = 'block';
+        if (nameEl) nameEl.textContent = u.displayName || 'Google 帳號使用者';
+        if (emailEl) emailEl.textContent = u.email || u.uid;
+        if (statEl && statusText) statEl.textContent = statusText;
+      } else {
+        if (hudBtn) {
+          hudBtn.textContent = '👤 登入';
+          hudBtn.title = '登入 Google 帳號跨裝置同步';
+          hudBtn.style.color = '';
+        }
+        if (sumEl) sumEl.textContent = '未綁定';
+        if (outBox) outBox.style.display = 'block';
+        if (inBox) inBox.style.display = 'none';
+      }
+    }
+
+    function mergeCloudPayload(payloadStr, cloudUpdatedAt) {
+      let data = null;
+      try { data = JSON.parse(payloadStr); } catch (_) { return; }
+      if (!data || typeof data !== 'object') return;
+
+      isApplyingCloudMerge = true;
+      try {
+        // 1. Cumulative Vocab Merge (never loses local OR cloud words!)
+        if (Array.isArray(data.vocab) && data.vocab.length > 0) {
+          const map = new Map();
+          state.vocab.forEach(v => map.set(v.word.toLowerCase(), v));
+          data.vocab.forEach(cv => {
+            if (!cv || !cv.word) return;
+            const k = String(cv.word).trim().toLowerCase();
+            if (!map.has(k)) {
+              map.set(k, {
+                id: cv.id || uid(),
+                word: String(cv.word).trim(),
+                meaning: String(cv.meaning || '').trim(),
+                sentence: String(cv.sentence || '').trim(),
+                category: String(cv.category || '未分類').trim()
+              });
+            }
+          });
+          state.vocab = Array.from(map.values());
+        }
+
+        // 2. Smart Stats & 68-Boss Codex Merge
+        const cs = data.stats || {};
+        const localTs = state.stats.lastLocalChangeTs || 0;
+        const remoteTs = Math.max(Number(cloudUpdatedAt) || 0, Number(data.savedAt) || 0, Number(cs.lastLocalChangeTs) || 0);
+        const cloudIsNewer = remoteTs > localTs;
+
+        state.stats.xp = Math.max(state.stats.xp || 0, cs.xp || 0);
+        state.stats.bestCombo = Math.max(state.stats.bestCombo || 0, cs.bestCombo || 0);
+        state.stats.totalAnswered = Math.max(state.stats.totalAnswered || 0, cs.totalAnswered || 0);
+        state.stats.totalCorrect = Math.max(state.stats.totalCorrect || 0, cs.totalCorrect || 0);
+        if (cloudIsNewer && typeof cs.combo === 'number') state.stats.combo = cs.combo;
+
+        state.stats.mastered = Object.assign({}, cs.mastered || {}, state.stats.mastered || {});
+        state.stats.starred = Object.assign({}, cs.starred || {}, state.stats.starred || {});
+        // Mistakes: keep union if cloud is newer, else local
+        state.stats.mistakes = cloudIsNewer
+          ? Object.assign({}, state.stats.mistakes || {}, cs.mistakes || {})
+          : Object.assign({}, cs.mistakes || {}, state.stats.mistakes || {});
+
+        // Merge 68-Boss Codex: preserve highest rarity and max counts per rarity
+        const mergedCodex = Object.assign({}, state.stats.bossCodex || {});
+        const cCodex = cs.bossCodex || {};
+        Object.keys(cCodex).forEach(bid => {
+          const ce = cCodex[bid];
+          if (!ce) return;
+          const le = mergedCodex[bid];
+          if (!le) {
+            mergedCodex[bid] = ce;
+          } else {
+            const rarities = Object.assign({}, le.rarities || {});
+            Object.keys(ce.rarities || {}).forEach(rk => {
+              rarities[rk] = Math.max(rarities[rk] || 0, ce.rarities[rk] || 0);
+            });
+            const lRank = (RARITY_BY_KEY[le.highest] || BOSS_RARITIES[0]).rank;
+            const cRank = (RARITY_BY_KEY[ce.highest] || BOSS_RARITIES[0]).rank;
+            mergedCodex[bid] = {
+              count: Math.max(le.count || 0, ce.count || 0),
+              highest: cRank > lRank ? ce.highest : le.highest,
+              rarities
+            };
+          }
+        });
+        state.stats.bossCodex = mergedCodex;
+
+        // Merge Answer History (dedupe by ts+word, newest first, max 500)
+        const hMap = new Map();
+        [...(state.stats.answerHistory || []), ...(Array.isArray(cs.answerHistory) ? cs.answerHistory : [])].forEach(h => {
+          if (!h || !h.word) return;
+          hMap.set(`${h.ts || 0}_${h.word}`, h);
+        });
+        state.stats.answerHistory = Array.from(hMap.values())
+          .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+          .slice(0, 500);
+
+        // Adopt newer device's activeBoss & quiz session
+        if (cloudIsNewer && cs.activeBoss) {
+          state.stats.activeBoss = cs.activeBoss;
+        }
+        if (cloudIsNewer && data.session && typeof data.session === 'object') {
+          try { localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(data.session)); } catch (_) {}
+        }
+
+        state.stats.lastLocalChangeTs = Math.max(localTs, remoteTs, Date.now());
+        localStorage.setItem(STORAGE_KEY_VOCAB, JSON.stringify(state.vocab));
+        localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify(state.stats));
+
+        applyVisualSettings();
+        syncSettingsUi();
+        updateHud();
+        populateCategoryDropdowns();
+        restoreQuizSession();
+        renderVocabManager();
+        renderScopeManager();
+        renderBossCodex(currentCodexFilter);
+        updateBossMiniHud();
+      } finally {
+        isApplyingCloudMerge = false;
+      }
+
+      const tStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+      updateCloudUi(`☁️ 已與雲端合併同步 (${tStr})`);
+      showToast('☁️ Google 帳號進度已同步完成！', 'success');
+      // Push back merged canonical state so all devices converge
+      pushCloudSaveNow(true);
+    }
+
+    function scheduleCloudPush() {
+      if (!cloudState.user) return;
+      if (cloudState.pushTimer) clearTimeout(cloudState.pushTimer);
+      cloudState.pushTimer = setTimeout(() => {
+        pushCloudSaveNow(true);
+      }, 2500);
+    }
+
+    function pushCloudSaveNow(silent = false) {
+      if (!cloudState.user) return;
+      const payloadStr = buildCloudPayloadString();
+      if (hasNativeCloudBridge()) {
+        window.AndroidNative.cloudPushSave(payloadStr);
+        return;
+      }
+      if (cloudState.webReady && window.firebase) {
+        const db = window.firebase.firestore();
+        db.collection('users').doc(cloudState.user.uid).collection('saves').doc('main').set({
+          payload: payloadStr,
+          updatedAt: Date.now(),
+          version: 1,
+          device: 'Web Browser'
+        }).then(() => {
+          const tStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+          updateCloudUi(`☁️ 已自動同步至雲端 (${tStr})`);
+          if (!silent) showToast('☁️ 已上傳最新進度至 Google 雲端！', 'success');
+        }).catch(err => {
+          updateCloudUi('⚠️ 雲端同步失敗：' + (err.message || err));
+          if (!silent) showToast('❌ 同步失敗：' + (err.message || err), 'error');
+        });
+      }
+    }
+
+    function pullCloudSaveNow() {
+      if (!cloudState.user) return;
+      updateCloudUi('🔄 正在從 Google 雲端同步...');
+      if (hasNativeCloudBridge()) {
+        window.AndroidNative.cloudPullSave();
+        return;
+      }
+      if (cloudState.webReady && window.firebase) {
+        const db = window.firebase.firestore();
+        db.collection('users').doc(cloudState.user.uid).collection('saves').doc('main').get()
+          .then(doc => {
+            if (doc.exists && doc.data() && doc.data().payload) {
+              mergeCloudPayload(doc.data().payload, doc.data().updatedAt || 0);
+            } else {
+              pushCloudSaveNow(false);
+            }
+          })
+          .catch(err => {
+            updateCloudUi('⚠️ 讀取雲端失敗：' + (err.message || err));
+            showToast('❌ 讀取雲端失敗：' + (err.message || err), 'error');
+          });
+      }
+    }
+
+    function loadScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('無法載入 ' + src));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureWebFirebaseReady() {
+      if (cloudState.webReady) return true;
+      if (cloudState.webLoading) return false;
+      if (!navigator.onLine) {
+        showToast('⚠️ 目前處於離線狀態，連網後即可登入 Google 同步', 'warn');
+        return false;
+      }
+      cloudState.webLoading = true;
+      try {
+        const base = 'https://www.gstatic.com/firebasejs/11.2.0/';
+        await loadScriptOnce(base + 'firebase-app-compat.js');
+        await loadScriptOnce(base + 'firebase-auth-compat.js');
+        await loadScriptOnce(base + 'firebase-firestore-compat.js');
+        if (!window.firebase.apps.length) {
+          window.firebase.initializeApp(FIREBASE_WEB_CONFIG);
+        }
+        window.firebase.auth().onAuthStateChanged(u => {
+          cloudState.user = u ? { uid: u.uid, email: u.email || '', displayName: u.displayName || '', photoURL: u.photoURL || '' } : null;
+          updateCloudUi(u ? '☁️ 已連結 Google 帳號' : '');
+          if (u) pullCloudSaveNow();
+        });
+        cloudState.webReady = true;
+        return true;
+      } catch (err) {
+        showToast('⚠️ 無法連線載入 Google 登入元件（離線仍可正常使用）', 'warn');
+        return false;
+      } finally {
+        cloudState.webLoading = false;
+      }
+    }
+
+    async function triggerGoogleSignIn() {
+      if (hasNativeCloudBridge()) {
+        window.AndroidNative.signInGoogle();
+        return;
+      }
+      if (location.protocol === 'file:') {
+        showToast('💡 請在 Android App 或 http://localhost 網址中登入 Google 帳號', 'warn');
+        return;
+      }
+      const ok = await ensureWebFirebaseReady();
+      if (!ok) return;
+      try {
+        const provider = new window.firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await window.firebase.auth().signInWithPopup(provider);
+      } catch (err) {
+        if (err && err.code === 'auth/popup-blocked') {
+          const provider = new window.firebase.auth.GoogleAuthProvider();
+          window.firebase.auth().signInWithRedirect(provider);
+        } else {
+          showToast('❌ Google 登入失敗：' + (err.message || err), 'error');
+        }
+      }
+    }
+
+    function triggerGoogleSignOut() {
+      if (hasNativeCloudBridge()) {
+        window.AndroidNative.signOutGoogle();
+        return;
+      }
+      if (cloudState.webReady && window.firebase) {
+        window.firebase.auth().signOut();
+      }
+      cloudState.user = null;
+      updateCloudUi('');
+      showToast('已登出 Google 帳號');
+    }
+
+    function initCloudSync() {
+      // Native Android Callbacks
+      window.__CYBER_AUTH_STATE__ = (b64Json) => {
+        const raw = decodeBase64Utf8(b64Json);
+        try {
+          cloudState.user = raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          cloudState.user = null;
+        }
+        updateCloudUi(cloudState.user ? '☁️ 已綁定 Google 帳號' : '');
+      };
+      window.__CYBER_CLOUD_PULLED__ = (b64Payload, updatedAt) => {
+        const raw = decodeBase64Utf8(b64Payload);
+        if (raw) mergeCloudPayload(raw, updatedAt);
+      };
+      window.__CYBER_CLOUD_STATUS__ = (status, b64Msg) => {
+        const msg = decodeBase64Utf8(b64Msg);
+        if (status === 'empty') {
+          pushCloudSaveNow(true);
+        } else if (status === 'saved') {
+          const tStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+          updateCloudUi(`☁️ 已自動同步至雲端 (${tStr})`);
+        } else if (status === 'error') {
+          updateCloudUi('⚠️ ' + msg);
+        }
+      };
+
+      if (hasNativeCloudBridge()) {
+        const uStr = window.AndroidNative.getAuthUserJson();
+        if (uStr) {
+          try { cloudState.user = JSON.parse(uStr); } catch (_) {}
+          updateCloudUi('☁️ 正在連線同步...');
+          if (cloudState.user) pullCloudSaveNow();
+        } else {
+          updateCloudUi('');
+        }
+      } else if (navigator.onLine && location.protocol !== 'file:') {
+        ensureWebFirebaseReady();
+      } else {
+        updateCloudUi('');
+      }
     }
 
     // ==================== BUILT-IN HTML/JS SOURCE EDITOR ====================
