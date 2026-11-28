@@ -1,0 +1,59 @@
+name: Build CyberVocab Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Android APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Prepare APK file
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/CyberVocab.apk
+          ls -lh dist/CyberVocab.apk
+
+      - name: Upload APK as Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberVocab-APK
+          path: dist/CyberVocab.apk
+
+      - name: Publish to Latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "⚡ 英文單字特訓隨身寶 Android APK (最新版)"
+          body: |
+            ### 📲 Android 手機直接下載安裝
+            點擊下方 **`CyberVocab.apk`** 直接下載到 Android 手機安裝，即刻擁有全螢幕離線「英文單字特訓隨身寶」原生 App！
+
+            - 內建 107 核心單字 + 賽博科技精選（支援範圍篩選、CRUD、批次匯入）
+            - 支援原生 Android 語音發音 (TTS) 與直接下載匯出至手機 Downloads 資料夾
+            - 更新提交：`${{ github.sha }}`
+          files: dist/CyberVocab.apk
+          make_latest: true
+          overwrite_files: true
