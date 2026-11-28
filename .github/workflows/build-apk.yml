@@ -5,6 +5,10 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+concurrency:
+  group: build-cybervocab-apk
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -43,17 +47,18 @@ jobs:
           path: dist/CyberVocab.apk
 
       - name: Publish to Latest GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: "⚡ 英文單字特訓隨身寶 Android APK (最新版)"
-          body: |
-            ### 📲 Android 手機直接下載安裝
-            點擊下方 **`CyberVocab.apk`** 直接下載到 Android 手機安裝，即刻擁有全螢幕離線「英文單字特訓隨身寶」原生 App！
-
-            - 內建 107 核心單字 + 賽博科技精選（支援範圍篩選、CRUD、批次匯入）
-            - 支援原生 Android 語音發音 (TTS) 與直接下載匯出至手機 Downloads 資料夾
-            - 更新提交：`${{ github.sha }}`
-          files: dist/CyberVocab.apk
-          make_latest: true
-          overwrite_files: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest dist/CyberVocab.apk \
+              --title "⚡ 英文單字特訓隨身寶 Android APK (最新版)" \
+              --notes "Android 手機直接下載 CyberVocab.apk 安裝（含 Google 帳號跨裝置同步、68 種幾何 BOSS 與離線題庫）。更新提交：${{ github.sha }}" \
+              --latest
+          else
+            gh release upload latest dist/CyberVocab.apk --clobber
+            gh release edit latest \
+              --title "⚡ 英文單字特訓隨身寶 Android APK (最新版)" \
+              --notes "Android 手機直接下載 CyberVocab.apk 安裝（含 Google 帳號跨裝置同步、68 種幾何 BOSS 與離線題庫）。更新提交：${{ github.sha }}" \
+              --latest
+          fi
