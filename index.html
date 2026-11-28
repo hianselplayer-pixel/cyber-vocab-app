@@ -4212,47 +4212,32 @@
         bossFx.fadeOut *= 0.92;
         bossFx.beamLife *= 0.84;
 
-        // Massive Imposing Boss centered right inside the lower Boss Viewport Frame (and towering behind the frosted card!)
+        // FIXED-POSITION Colossal Boss rising from bottom horizon: ONLY UPPER HALF visible, lower half hidden, NEVER moves on scroll!
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        const vpEl = onQuizTab ? document.getElementById('bossViewportFrame') : null;
-        const vpRect = vpEl ? vpEl.getBoundingClientRect() : null;
-        const hasVisibleVp = !!(vpRect && vpRect.height > 40 && vpRect.top < window.innerHeight && vpRect.bottom > 40);
+        const horizonY = h - 50 * dpr;
 
-        const driftX = onQuizTab ? Math.sin(t * 0.85) * (w * 0.07) : 0;
-        const driftY = Math.sin(t * 1.55) * (h * 0.018);
+        const driftX = onQuizTab ? Math.sin(t * 0.75) * (w * 0.045) : 0;
+        const driftY = Math.sin(t * 1.4) * (h * 0.01);
 
-        // HUGE imposing scale for real boss pressure!
+        // Colossal scale so the upper half towers dramatically across the bottom of the screen!
         const baseR = onQuizTab
-          ? Math.min(w * 0.41, h * 0.27)
-          : Math.min(w, h) * 0.36;
-        const pulseR = baseR * (1 + Math.sin(t * (enraged ? 3.6 : 2.0)) * 0.045);
+          ? Math.min(w * 0.52, h * 0.36)
+          : Math.min(w, h) * 0.34;
+        const pulseR = baseR * (1 + Math.sin(t * (enraged ? 3.5 : 1.9)) * 0.038);
 
         const cx = w * 0.5 + driftX + shakeX;
-        const anchorY = hasVisibleVp
-          ? ((vpRect.top + vpRect.height * 0.42) * dpr)
-          : (onQuizTab ? h * 0.64 : h * 0.48);
-        const cy = anchorY + driftY + bossFx.knockY + shakeY;
+        const cy = horizonY + driftY + bossFx.knockY * 0.5 + shakeY;
+        // Strike target on visible upper half of the Boss
         bossFx.lastCx = cx;
-        bossFx.lastCy = cy;
+        bossFx.lastCy = cy - pulseR * 0.44;
 
-        // Holographic Battle Stage Radar Ring beneath Boss on Quiz Tab
-        if (onQuizTab) {
-          const floorY = hasVisibleVp ? ((vpRect.bottom - 24) * dpr) : (h * 0.85);
-          ctx.save();
-          ctx.strokeStyle = primary;
-          ctx.globalAlpha = 0.34;
-          ctx.lineWidth = 1.6 * dpr;
-          ctx.beginPath();
-          ctx.ellipse(w * 0.5, floorY, baseR * 1.12, baseR * 0.18, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.globalAlpha = 0.2;
-          ctx.beginPath();
-          ctx.ellipse(w * 0.5, floorY, baseR * 0.68, baseR * 0.11, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
+        // Clip everything below horizonY so ONLY the massive upper half is shown and lower half is hidden!
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, w, horizonY);
+        ctx.clip();
 
-        // Hit Attack Laser Beam shooting down into Boss
+        // Hit Attack Laser Beam shooting down into the Boss's upper half
         if (bossFx.beamLife > 0.06 && onQuizTab) {
           ctx.save();
           ctx.strokeStyle = bossFx.beamColor;
@@ -4262,33 +4247,47 @@
           ctx.lineWidth = (5 + bossFx.beamLife * 8) * dpr;
           ctx.beginPath();
           ctx.moveTo(w * 0.5, h * 0.22);
-          ctx.lineTo(cx, cy);
+          ctx.lineTo(bossFx.lastCx, bossFx.lastCy);
           ctx.stroke();
           ctx.restore();
         }
 
-        // Draw Massive Animated Multi-Part Geometric Clockwork Boss
+        // Draw Massive Upper-Half Boss
         ctx.save();
-        const targetAlpha = onQuizTab ? 0.96 : 0.26;
-        ctx.globalAlpha = Math.max(0.16, targetAlpha - bossFx.fadeOut * 0.55);
+        const targetAlpha = onQuizTab ? 0.94 : 0.22;
+        ctx.globalAlpha = Math.max(0.14, targetAlpha - bossFx.fadeOut * 0.55);
         drawGeometryBoss(ctx, cx, cy, pulseR, b.id, primary, secondary, t, bossFx.hitFlash, enraged);
         ctx.restore();
 
-        // Clear Boss Nameplate right at the bottom of the Boss Viewport
+        // Smooth dark mist feather right along the bottom edge so lower half vanishes cleanly
+        const fadeH = 38 * dpr;
+        const mistGrad = ctx.createLinearGradient(0, horizonY - fadeH, 0, horizonY);
+        mistGrad.addColorStop(0, 'rgba(5, 6, 15, 0)');
+        mistGrad.addColorStop(1, 'rgba(5, 6, 15, 0.92)');
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(0, horizonY - fadeH, w, fadeH);
+        ctx.restore();
+
+        // Glowing Cyber Horizon Line & Fixed Nameplate right above bottom nav
         if (onQuizTab) {
           ctx.save();
-          const fontSize = Math.max(12, Math.round(13.5 * dpr));
+          ctx.strokeStyle = primary;
+          ctx.shadowColor = primary;
+          ctx.shadowBlur = 12;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 1.4 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(w * 0.08, horizonY);
+          ctx.lineTo(w * 0.92, horizonY);
+          ctx.stroke();
+
+          const fontSize = Math.max(11, Math.round(12.5 * dpr));
           ctx.font = `900 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, sans-serif`;
           ctx.textAlign = 'center';
           ctx.fillStyle = primary;
-          ctx.shadowColor = primary;
-          ctx.shadowBlur = 12;
-          ctx.globalAlpha = 0.98;
-          const statusTag = enraged ? ' 🔥狂暴型態' : '';
-          const labelY = hasVisibleVp
-            ? Math.min(h - 58 * dpr, (vpRect.bottom - 10) * dpr)
-            : Math.min(h - 60 * dpr, cy + pulseR * 1.15);
-          ctx.fillText(`[${tier.label}] ${meta.name} (${meta.code})${statusTag}`, w * 0.5, labelY);
+          ctx.globalAlpha = 0.96;
+          const statusTag = enraged ? ' 🔥狂暴' : '';
+          ctx.fillText(`[${tier.label}] ${meta.name} (${meta.code})${statusTag}`, w * 0.5, horizonY - 8 * dpr);
           ctx.restore();
         }
 
