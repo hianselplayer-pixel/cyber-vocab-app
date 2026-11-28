@@ -1510,10 +1510,36 @@
         <summary class="settings-summary" style="color: var(--neon-green);">👤 Google 帳號與跨裝置同步 (<span id="cloudAccountSummary">未綁定</span>)</summary>
         <div class="settings-body">
           <div id="cloudSignedOutBox">
-            <div style="font-size: 0.84rem; color: var(--text-sub); margin-bottom: 8px;">
-              綁定 Google 帳號後，換手機、平板或電腦登入同一個帳號，題庫、68 種幾何 BOSS 圖鑑、XP 與答題進度都會自動雲端同步合併！
+            <div id="cloudOldApkNotice" style="display:none; padding: 8px 10px; margin-bottom: 8px; border-radius: 8px; background: rgba(255,42,95,0.16); border: 1px solid rgba(255,42,95,0.55); font-size: 0.82rem; color: #ff8aa8;">
+              ⚠️ 您目前執行的是舊版 APK（僅熱更新了介面，尚未包含原生 Google 登入模組）。請先下載安裝最新 v3.0.1 APK：<br/>
+              <a href="https://github.com/hianselplayer-pixel/cyber-vocab-app/releases/latest/download/CyberVocab.apk" target="_blank" style="color: var(--neon-cyan); font-weight: 800; word-break: break-all;">📥 點此下載新版 CyberVocab.apk</a>
             </div>
-            <button class="btn btn-primary" id="btnGoogleSignIn" style="width: 100%;">🔵 使用 Google 帳號登入並綁定進度</button>
+            <div style="font-size: 0.82rem; color: var(--text-sub); margin-bottom: 8px;">
+              登入後跨裝置自動合併同步：題庫、68 種 BOSS 圖鑑、XP 與答題進度。
+            </div>
+            <button class="btn btn-primary" id="btnGoogleSignIn" style="width: 100%; margin-bottom: 8px;">🔵 使用 Google 帳號一鍵登入</button>
+
+            <details class="settings-details" style="margin-bottom: 6px;">
+              <summary class="settings-summary" style="padding: 7px 10px; font-size: 0.82rem;">📧 或使用信箱＋密碼登入／註冊（免 SHA-1）</summary>
+              <div class="settings-body" style="padding: 8px;">
+                <input type="email" id="cloudEmailInput" class="input" placeholder="輸入您的 Gmail 或信箱" />
+                <input type="password" id="cloudPassInput" class="input" placeholder="輸入密碼（至少 6 碼）" />
+                <div class="cloze-btn-row">
+                  <button class="btn btn-sm btn-green" id="btnEmailSignIn">🔑 信箱登入</button>
+                  <button class="btn btn-sm btn-pink" id="btnEmailSignUp">✨ 新註冊並綁定</button>
+                </div>
+              </div>
+            </details>
+
+            <div id="cloudShaBox" style="display:none; margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: rgba(0,243,255,0.06); border: 1px solid rgba(0,243,255,0.22); font-size: 0.75rem; color: var(--text-sub);">
+              <div>本 App 的 SHA-1（貼到 Firebase 專案設定即可開通 Google 一鍵登入）：</div>
+              <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
+                <code id="cloudShaText" style="flex:1; color:var(--neon-yellow); word-break:break-all; font-size:0.72rem;"></code>
+                <button class="btn btn-sm btn-ghost" id="btnCopySha1" style="padding:2px 6px;">📋 複製</button>
+              </div>
+            </div>
+
+            <div id="cloudErrorBox" style="display:none; margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: rgba(255,42,95,0.14); border: 1px solid rgba(255,42,95,0.5); color: #ff8aa8; font-size: 0.78rem; word-break: break-word;"></div>
           </div>
           <div id="cloudSignedInBox" style="display: none;">
             <div class="setting-row" style="margin-bottom: 8px;">
@@ -4749,13 +4775,39 @@
       }
     }
 
+    function showCloudError(msg) {
+      const box = document.getElementById('cloudErrorBox');
+      if (box) {
+        if (msg) {
+          box.textContent = '⚠️ ' + msg;
+          box.style.display = 'block';
+        } else {
+          box.style.display = 'none';
+        }
+      }
+    }
+
     async function triggerGoogleSignIn() {
+      showCloudError('');
       if (hasNativeCloudBridge()) {
         window.AndroidNative.signInGoogle();
         return;
       }
+      if (IS_ANDROID_APP) {
+        const initErr = (window.AndroidNative && typeof window.AndroidNative.getFirebaseInitError === 'function')
+          ? window.AndroidNative.getFirebaseInitError()
+          : '';
+        if (initErr) {
+          showCloudError('Firebase 初始化失敗：' + initErr);
+        } else {
+          const oldNotice = document.getElementById('cloudOldApkNotice');
+          if (oldNotice) oldNotice.style.display = 'block';
+          showCloudError('您目前開啟的是舊版 APK（尚未內建原生 Firebase 登入引擎），請點上方連結下載安裝新版 v3.0.1 CyberVocab.apk！');
+        }
+        return;
+      }
       if (location.protocol === 'file:') {
-        showToast('💡 請在 Android App 或 http://localhost 網址中登入 Google 帳號', 'warn');
+        showCloudError('請在 Android App 或 http://localhost 網址中使用雲端登入');
         return;
       }
       const ok = await ensureWebFirebaseReady();
@@ -4769,8 +4821,37 @@
           const provider = new window.firebase.auth.GoogleAuthProvider();
           window.firebase.auth().signInWithRedirect(provider);
         } else {
-          showToast('❌ Google 登入失敗：' + (err.message || err), 'error');
+          showCloudError('Google 登入失敗：' + (err.message || err));
+          showToast('❌ Google 登入失敗', 'error');
         }
+      }
+    }
+
+    async function triggerEmailAuth(isSignUp) {
+      showCloudError('');
+      const email = (document.getElementById('cloudEmailInput').value || '').trim();
+      const pass = (document.getElementById('cloudPassInput').value || '').trim();
+      if (!email || pass.length < 6) {
+        showCloudError('請輸入正確的 Email 與至少 6 碼密碼');
+        return;
+      }
+      if (hasNativeCloudBridge() && typeof window.AndroidNative.signInEmail === 'function') {
+        window.AndroidNative.signInEmail(email, pass, !!isSignUp);
+        return;
+      }
+      if (IS_ANDROID_APP) {
+        const oldNotice = document.getElementById('cloudOldApkNotice');
+        if (oldNotice) oldNotice.style.display = 'block';
+        showCloudError('請先下載安裝新版 v3.0.1 CyberVocab.apk 才能使用原生雲端登入！');
+        return;
+      }
+      const ok = await ensureWebFirebaseReady();
+      if (!ok) return;
+      try {
+        if (isSignUp) await window.firebase.auth().createUserWithEmailAndPassword(email, pass);
+        else await window.firebase.auth().signInWithEmailAndPassword(email, pass);
+      } catch (err) {
+        showCloudError(err.message || String(err));
       }
     }
 
@@ -4811,10 +4892,20 @@
           updateCloudUi(`☁️ 已自動同步至雲端 (${tStr})`);
         } else if (status === 'error') {
           updateCloudUi('⚠️ ' + msg);
+          showCloudError(msg);
         }
       };
 
       if (hasNativeCloudBridge()) {
+        if (typeof window.AndroidNative.getAppSha1 === 'function') {
+          const sha1 = window.AndroidNative.getAppSha1();
+          if (sha1) {
+            const sb = document.getElementById('cloudShaBox');
+            const st = document.getElementById('cloudShaText');
+            if (st) st.textContent = sha1;
+            if (sb) sb.style.display = 'block';
+          }
+        }
         const uStr = window.AndroidNative.getAuthUserJson();
         if (uStr) {
           try { cloudState.user = JSON.parse(uStr); } catch (_) {}
@@ -4823,6 +4914,10 @@
         } else {
           updateCloudUi('');
         }
+      } else if (IS_ANDROID_APP) {
+        const oldNotice = document.getElementById('cloudOldApkNotice');
+        if (oldNotice) oldNotice.style.display = 'block';
+        updateCloudUi('');
       } else if (navigator.onLine && location.protocol !== 'file:') {
         ensureWebFirebaseReady();
       } else {
@@ -4947,6 +5042,19 @@
       if (btnGSignOut) btnGSignOut.onclick = triggerGoogleSignOut;
       const btnCSync = document.getElementById('btnCloudSyncNow');
       if (btnCSync) btnCSync.onclick = pullCloudSaveNow;
+      const btnESignIn = document.getElementById('btnEmailSignIn');
+      if (btnESignIn) btnESignIn.onclick = () => triggerEmailAuth(false);
+      const btnESignUp = document.getElementById('btnEmailSignUp');
+      if (btnESignUp) btnESignUp.onclick = () => triggerEmailAuth(true);
+      const btnCopySha = document.getElementById('btnCopySha1');
+      if (btnCopySha) {
+        btnCopySha.onclick = async () => {
+          const sha = (document.getElementById('cloudShaText') || {}).textContent || '';
+          if (!sha) return;
+          try { await navigator.clipboard.writeText(sha); } catch (_) {}
+          showToast('📋 已複製 SHA-1 指紋！', 'success');
+        };
+      }
 
       document.getElementById('btnSoundToggle').onclick = () => {
         state.stats.soundOn = !state.stats.soundOn;
