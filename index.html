@@ -2167,12 +2167,88 @@
       return state.vocab.filter(v => v.category === catKey);
     }
 
+    function saveQuizSession() {
+      try {
+        const payload = {
+          category: state.quiz.category,
+          mode: state.quiz.mode,
+          index: state.quiz.index,
+          mcReverse: !!state.quiz.mcReverse,
+          deckWords: state.quiz.deck.map(v => v.word.toLowerCase())
+        };
+        localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(payload));
+      } catch (_) {}
+    }
+
+    function updateQuizControlsSummary() {
+      const sumEl = document.getElementById('quizControlsSummary');
+      if (!sumEl) return;
+      const catLabelMap = { '__ALL__': '全部範圍', '__MISTAKES__': '🔥 錯題特訓', '__STARRED__': '⭐ 收藏' };
+      const modeLabelMap = { cloze: '✍️ 克漏字', choice: '🎯 四選一', flashcard: '🃏 3D卡', listen: '🎧 聽力' };
+      const catName = catLabelMap[state.quiz.category] || state.quiz.category;
+      const modeName = modeLabelMap[state.quiz.mode] || '✍️ 克漏字';
+      sumEl.textContent = `🎛️ ${catName}｜${modeName}`;
+      const mcDirBtn = document.getElementById('btnToggleMcDirDrawer');
+      if (mcDirBtn) mcDirBtn.textContent = state.quiz.mcReverse ? '🔄 中選英' : '🔄 英選中';
+    }
+
+    function restoreQuizSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SESSION);
+        if (!raw) {
+          rebuildQuizDeck(true);
+          return;
+        }
+        const saved = JSON.parse(raw);
+        if (saved.mode && ['cloze', 'choice', 'flashcard', 'listen'].includes(saved.mode)) {
+          state.quiz.mode = saved.mode;
+          document.querySelectorAll('#modePills .mode-pill').forEach(p => {
+            p.classList.toggle('active', p.dataset.mode === saved.mode);
+          });
+        }
+        if (typeof saved.mcReverse === 'boolean') state.quiz.mcReverse = saved.mcReverse;
+        if (saved.category) {
+          const qSel = document.getElementById('quizCategorySelect');
+          if (qSel && Array.from(qSel.options).some(o => o.value === saved.category)) {
+            state.quiz.category = saved.category;
+            qSel.value = saved.category;
+          }
+        }
+
+        const available = getFilteredDeck(state.quiz.category);
+        if (Array.isArray(saved.deckWords) && saved.deckWords.length > 0 && available.length > 0) {
+          const byLower = new Map();
+          available.forEach(v => byLower.set(v.word.toLowerCase(), v));
+          const ordered = [];
+          const used = new Set();
+          saved.deckWords.forEach(w => {
+            const found = byLower.get(w);
+            if (found && !used.has(w)) {
+              ordered.push(found);
+              used.add(w);
+            }
+          });
+          // Append any newly added words from updates at the end without breaking current index
+          const extras = shuffleArray(available.filter(v => !used.has(v.word.toLowerCase())));
+          state.quiz.deck = ordered.concat(extras);
+          state.quiz.index = Math.max(0, Math.min(Number(saved.index) || 0, state.quiz.deck.length - 1));
+          state.quiz.answered = false;
+          state.quiz.cardFlipped = false;
+          saveQuizSession();
+          renderQuizArena();
+          return;
+        }
+      } catch (_) {}
+      rebuildQuizDeck(true);
+    }
+
     function rebuildQuizDeck(shouldShuffle = true) {
       const list = getFilteredDeck(state.quiz.category);
       state.quiz.deck = shouldShuffle ? shuffleArray(list) : list;
       state.quiz.index = 0;
       state.quiz.answered = false;
       state.quiz.cardFlipped = false;
+      saveQuizSession();
       renderQuizArena();
     }
 
@@ -2196,7 +2272,20 @@
         state.stats.mistakes[key] = (state.stats.mistakes[key] || 0) + 1;
         playSfx(isSkip ? 'skip' : 'wrong');
       }
+      state.stats.answerHistory = Array.isArray(state.stats.answerHistory) ? state.stats.answerHistory : [];
+      state.stats.answerHistory.unshift({
+        word: wordObj.word,
+        meaning: wordObj.meaning,
+        mode: state.quiz.mode,
+        correct: !!isCorrect,
+        skip: !!isSkip,
+        ts: Date.now()
+      });
+      if (state.stats.answerHistory.length > 500) {
+        state.stats.answerHistory.length = 500;
+      }
       saveStats();
+      saveQuizSession();
     }
 
     function nextQuestion() {
@@ -2206,8 +2295,9 @@
       state.quiz.cardFlipped = false;
       if (state.quiz.index === 0) {
         state.quiz.deck = shuffleArray(state.quiz.deck);
-        showToast('⚡ 已完成一輪特訓！已自動重新隨機洗牌', 'success');
+        showToast('⚡ 完成一輪！已重新隨機洗牌', 'success');
       }
+      saveQuizSession();
       renderQuizArena();
     }
 
@@ -2216,29 +2306,25 @@
       state.quiz.index = (state.quiz.index - 1 + state.quiz.deck.length) % state.quiz.deck.length;
       state.quiz.answered = false;
       state.quiz.cardFlipped = false;
+      saveQuizSession();
       renderQuizArena();
     }
 
     function renderQuizArena() {
       const arena = document.getElementById('quizArena');
+      const toolsBar = document.getElementById('quizQuickTools');
+      if (toolsBar) toolsBar.innerHTML = '';
+      updateQuizControlsSummary();
       const deck = state.quiz.deck;
       const total = deck.length;
-      const catLabelMap = {
-        '__ALL__': '全部範圍',
-        '__MISTAKES__': '🔥 錯題特訓',
-        '__STARRED__': '⭐ 我的收藏'
-      };
-      document.getElementById('quizCategoryTag').textContent = catLabelMap[state.quiz.category] || state.quiz.category;
 
       if (total === 0) {
-        document.getElementById('quizProgressText').textContent = '第 0 / 0 題';
+        document.getElementById('quizProgressText').textContent = '0 / 0';
         document.getElementById('quizProgressBar').style.width = '0%';
         arena.innerHTML = `
-          <div class="empty-state">
-            <div style="font-size: 40px; margin-bottom: 10px;">🛰️</div>
-            <div style="font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 6px;">目前篩選範圍內沒有單字</div>
-            <div style="font-size: 13px; margin-bottom: 14px;">請切換其他範圍，或前往「題庫管理 / 批量匯入」新增單字。</div>
-            <button class="btn btn-primary" id="btnSwitchAllScope">切換至全部範圍</button>
+          <div class="empty-state" style="padding: 20px 10px;">
+            <div style="font-size: 0.95rem; font-weight: 700; color: #fff; margin-bottom: 8px;">此範圍無單字</div>
+            <button class="btn btn-sm btn-primary" id="btnSwitchAllScope">切換至全部範圍</button>
           </div>`;
         const b = document.getElementById('btnSwitchAllScope');
         if (b) b.onclick = () => {
@@ -2252,7 +2338,7 @@
       if (state.quiz.index >= total) state.quiz.index = 0;
       const item = deck[state.quiz.index];
       const pct = Math.round(((state.quiz.index + 1) / total) * 100);
-      document.getElementById('quizProgressText').textContent = `第 ${state.quiz.index + 1} / ${total} 題 (${pct}%)`;
+      document.getElementById('quizProgressText').textContent = `${state.quiz.index + 1} / ${total}`;
       document.getElementById('quizProgressBar').style.width = pct + '%';
 
       const mode = state.quiz.mode;
@@ -2262,35 +2348,31 @@
       else if (mode === 'listen') renderListenMode(arena, item);
     }
 
-    // --- MODE 1: Cloze Fill-in-the-Blank ---
+    // --- MODE 1: Cloze Fill-in-the-Blank (Ultra-Clean Question Focus) ---
     function renderClozeMode(arena, item) {
       const isStar = !!state.stats.starred[item.word.toLowerCase()];
       const clozeHtml = renderClozeSentence(item.sentence, item.word);
+      const toolsBar = document.getElementById('quizQuickTools');
+      if (toolsBar) {
+        toolsBar.innerHTML = `
+          <button class="btn btn-sm btn-ghost" id="btnClozeHintMeaning" title="中文提示" style="padding:2px 6px;">💡</button>
+          <button class="btn btn-sm btn-ghost" id="btnClozeSpeak" title="發音" style="padding:2px 6px;">🔊</button>
+          <button class="btn btn-sm btn-ghost" id="btnToggleStarQuiz" title="收藏" style="padding:2px 6px;">${isStar ? '⭐' : '☆'}</button>
+        `;
+      }
 
       arena.innerHTML = `
-        <div class="field-row" style="justify-content: space-between; margin-bottom: 10px;">
-          <div class="field-row">
-            <span class="badge">字母提示：${escHtml(maskWord(item.word))} (${item.word.length} 字母)</span>
-            <span class="badge pink">${escHtml(item.category)}</span>
-          </div>
-          <div class="field-row">
-            <button class="btn btn-sm btn-ghost" id="btnClozeHintMeaning">💡 看中文提示</button>
-            <button class="btn btn-sm btn-ghost" id="btnClozeSpeak">🔊 念單字</button>
-            <button class="btn btn-sm btn-ghost" id="btnToggleStarQuiz">${isStar ? '⭐ 已收藏' : '☆ 收藏'}</button>
-          </div>
-        </div>
-
-        <div id="clozeMeaningHint" style="display:${state.stats.clozeAutoHint ? 'block' : 'none'}; margin-bottom: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 230, 0, 0.1); border: 1px solid rgba(255, 230, 0, 0.4); color: var(--neon-yellow); font-weight: 700; font-size: 0.92rem;">
-          中文提示：${escHtml(item.meaning)}
+        <div id="clozeMeaningHint" style="display:${state.stats.clozeAutoHint ? 'block' : 'none'}; margin-bottom: 6px; padding: 4px 8px; border-radius: 6px; background: rgba(255, 230, 0, 0.1); border: 1px solid rgba(255, 230, 0, 0.35); color: var(--neon-yellow); font-weight: 700; font-size: 0.9rem;">
+          ${escHtml(item.meaning)}
         </div>
 
         <div class="sentence-box" id="clozeSentenceBox">${clozeHtml}</div>
 
         <div class="cloze-input-group">
-          <input type="text" id="clozeInput" class="input cloze-input" placeholder="輸入完整英文單字（或輸入 1 跳過）" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+          <input type="text" id="clozeInput" class="input cloze-input" placeholder="輸入單字（1 跳過）" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
           <div class="cloze-btn-row" id="clozeActionRow">
-            <button class="btn btn-primary" id="btnClozeSubmit">✅ 送出確認</button>
-            <button class="btn btn-yellow" id="btnClozeSkip" title="輸入 1 或點擊跳過並顯示答案">⏭️ 跳過 (1)</button>
+            <button class="btn btn-primary" id="btnClozeSubmit">✅ 送出</button>
+            <button class="btn btn-yellow" id="btnClozeSkip">⏭️ 跳過 (1)</button>
           </div>
         </div>
 
@@ -2328,18 +2410,13 @@
           document.getElementById('btnQuizPrev').onclick = prevQuestion;
           document.getElementById('btnQuizNext').onclick = nextQuestion;
         }
-        const title = kind === 'correct'
-          ? '✅ 答對了！NEON HIT!'
-          : '⏭️ 已跳過本題（已收錄至錯題本）';
         feedbackEl.className = 'feedback-box show ' + (kind === 'correct' ? 'correct' : 'skip');
         feedbackEl.innerHTML = `
-          <div style="font-weight: 800; font-size: 1rem; margin-bottom: 5px; color: ${kind === 'correct' ? 'var(--neon-green)' : 'var(--neon-yellow)'};">${title}</div>
-          <div style="font-size: 1.15rem; font-weight: 900; color: #fff; font-family: var(--font-mono); margin-bottom: 4px;">
-            ${escHtml(item.word)} <span style="font-size: 0.96rem; font-weight: 700; color: var(--neon-yellow); font-family: var(--font-sans);">— ${escHtml(item.meaning)}</span>
-          </div>
-          <div class="field-row" style="margin-top: 6px;">
-            <button class="btn btn-sm btn-ghost" id="btnSpeakFullSent">🔊 朗讀完整例句</button>
-            <span style="font-size: 0.78rem; color: var(--text-sub);">按 Enter 或點「下一關」繼續</span>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+            <div style="font-size: 1.05rem; font-weight: 900; color: #fff; font-family: var(--font-mono);">
+              ${kind === 'correct' ? '✅' : '⏭️'} ${escHtml(item.word)} <span style="font-size: 0.92rem; font-weight: 700; color: var(--neon-yellow); font-family: var(--font-sans);">${escHtml(item.meaning)}</span>
+            </div>
+            <button class="btn btn-sm btn-ghost" id="btnSpeakFullSent" style="padding:2px 7px;">🔊 念例句</button>
           </div>
         `;
         document.getElementById('btnSpeakFullSent').onclick = () => speakText(item.sentence);
@@ -2394,12 +2471,18 @@
       });
     }
 
-    // --- MODE 2: 4-Option Multiple Choice ---
+    // --- MODE 2: 4-Option Multiple Choice (Pure Question Focus) ---
     function renderChoiceMode(arena, item) {
       const isStar = !!state.stats.starred[item.word.toLowerCase()];
-      const reverse = state.quiz.mcReverse; // false = 英選中, true = 中選英
+      const reverse = state.quiz.mcReverse;
+      const toolsBar = document.getElementById('quizQuickTools');
+      if (toolsBar) {
+        toolsBar.innerHTML = `
+          <button class="btn btn-sm btn-ghost" id="btnMcSpeak" title="發音" style="padding:2px 6px;">🔊</button>
+          <button class="btn btn-sm btn-ghost" id="btnToggleStarQuiz" title="收藏" style="padding:2px 6px;">${isStar ? '⭐' : '☆'}</button>
+        `;
+      }
 
-      // Build 3 distractors
       const poolSame = state.vocab.filter(v => v.word.toLowerCase() !== item.word.toLowerCase() && v.category === item.category);
       const poolAll = state.vocab.filter(v => v.word.toLowerCase() !== item.word.toLowerCase());
       const sourcePool = poolSame.length >= 3 ? poolSame : poolAll;
@@ -2408,25 +2491,8 @@
       const keys = ['A', 'B', 'C', 'D'];
 
       arena.innerHTML = `
-        <div class="field-row" style="justify-content: space-between; margin-bottom: 10px;">
-          <div class="field-row">
-            <button class="btn btn-sm ${reverse ? 'btn-pink' : 'btn-primary'}" id="btnToggleMcDir">
-              ${reverse ? '🔄 模式：中選英' : '🔄 模式：英選中'}
-            </button>
-            <label class="toggle-label">
-              <input type="checkbox" id="chkAutoNextChoice" ${state.quiz.autoNextChoice ? 'checked' : ''} />
-              答對自動下一題
-            </label>
-          </div>
-          <button class="btn btn-sm btn-ghost" id="btnToggleStarQuiz">${isStar ? '⭐ 已收藏' : '☆ 收藏'}</button>
-        </div>
-
-        <div class="mc-word-display">
-          <div class="badge" style="margin-bottom: 6px;">${escHtml(item.category)}</div>
-          <div class="mc-word-text">${escHtml(reverse ? item.meaning : item.word)}</div>
-          <div class="field-row" style="justify-content: center;">
-            <button class="btn btn-sm btn-ghost" id="btnMcSpeak">🔊 發音朗讀</button>
-          </div>
+        <div class="mc-word-display" style="padding: 12px 10px; margin-bottom: 8px;">
+          <div class="mc-word-text" style="margin: 0;">${escHtml(reverse ? item.meaning : item.word)}</div>
         </div>
 
         <div class="mc-options" id="mcOptions">
@@ -2439,22 +2505,12 @@
         </div>
 
         <div class="feedback-box" id="mcFeedback"></div>
-
-        <div class="field-row" style="justify-content: space-between; margin-top: 14px;">
-          <button class="btn btn-ghost btn-sm" id="btnQuizPrev">⬅ 上一題</button>
-          <button class="btn btn-green" id="btnQuizNext" style="min-width: 130px;">下一題 ➡</button>
+        <div class="cloze-btn-row" id="mcNavRow" style="display:none; margin-top: 8px;">
+          <button class="btn btn-ghost" id="btnQuizPrev">⬅ 上一關</button>
+          <button class="btn btn-green" id="btnQuizNext">下一關 ➡</button>
         </div>
       `;
 
-      document.getElementById('btnToggleMcDir').onclick = () => {
-        state.quiz.mcReverse = !state.quiz.mcReverse;
-        renderQuizArena();
-      };
-      document.getElementById('chkAutoNextChoice').onchange = (e) => {
-        state.quiz.autoNextChoice = e.target.checked;
-        state.stats.autoNextChoice = e.target.checked;
-        saveStats();
-      };
       document.getElementById('btnMcSpeak').onclick = () => speakText(item.word);
       document.getElementById('btnToggleStarQuiz').onclick = () => toggleStar(item);
       document.getElementById('btnQuizPrev').onclick = prevQuestion;
@@ -2462,6 +2518,7 @@
 
       const optBtns = Array.from(document.querySelectorAll('#mcOptions .mc-option'));
       const feedbackEl = document.getElementById('mcFeedback');
+      const navRow = document.getElementById('mcNavRow');
 
       optBtns.forEach(btn => {
         btn.onclick = () => {
@@ -2480,13 +2537,14 @@
           recordAnswer(item, isCorrect, false);
           if (state.stats.autoSpeak !== false) speakText(item.word);
 
+          if (navRow) navRow.style.display = 'grid';
           feedbackEl.className = 'feedback-box show ' + (isCorrect ? 'correct' : 'wrong');
           feedbackEl.innerHTML = `
-            <div style="font-weight: 800; margin-bottom: 6px; color: ${isCorrect ? 'var(--neon-green)' : '#ff7a9b'};">
-              ${isCorrect ? '✅ 正確！+XP 連擊累積中！' : '❌ 答錯了！正確答案：' + escHtml(item.word) + ' — ' + escHtml(item.meaning)}
+            <div style="font-weight: 800; margin-bottom: 4px; color: ${isCorrect ? 'var(--neon-green)' : '#ff7a9b'};">
+              ${isCorrect ? '✅ 正確' : '❌ ' + escHtml(item.word) + ' — ' + escHtml(item.meaning)}
             </div>
-            <div style="font-size: 14px; color: var(--text-main); line-height: 1.6;">
-              例句：${highlightWordInSentence(item.sentence, item.word)}
+            <div style="font-size: 0.88rem; color: var(--text-main); line-height: 1.5;">
+              ${highlightWordInSentence(item.sentence, item.word)}
             </div>
           `;
 
@@ -3162,6 +3220,35 @@
         mList.querySelectorAll('.act-miss-speak').forEach(b => {
           b.onclick = () => speakText(b.dataset.word);
         });
+      }
+
+      // Recent Answer History
+      const hist = Array.isArray(state.stats.answerHistory) ? state.stats.answerHistory : [];
+      const hCountEl = document.getElementById('historyCount');
+      if (hCountEl) hCountEl.textContent = hist.length;
+      const hList = document.getElementById('historyList');
+      if (hList) {
+        if (!hist.length) {
+          hList.innerHTML = `<div class="empty-state" style="padding: 14px;">尚無答題記錄</div>`;
+        } else {
+          hList.innerHTML = hist.slice(0, 60).map(h => {
+            const d = new Date(h.ts || Date.now());
+            const timeStr = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+            const tag = h.correct ? '<span class="badge green">答對</span>' : (h.skip ? '<span class="badge">跳過</span>' : '<span class="badge red">答錯</span>');
+            return `
+              <div class="vocab-item" style="padding: 7px 9px;">
+                <div class="vocab-item-head">
+                  <div class="field-row" style="gap:6px;">
+                    ${tag}
+                    <span class="vocab-word-title" style="font-size:0.95rem;">${escHtml(h.word)}</span>
+                    <span class="vocab-meaning-text" style="font-size:0.86rem;">${escHtml(h.meaning || '')}</span>
+                  </div>
+                  <span style="font-size:0.75rem; color:var(--text-muted); font-family:var(--font-mono);">${timeStr}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
       }
     }
 
