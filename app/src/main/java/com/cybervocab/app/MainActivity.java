@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -29,19 +30,36 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity implements TextToSpeech.OnInitListener {
+
+    private static final String BASE_ORIGIN = "https://cybervocab.local/";
+    private static final String GITHUB_COMMIT_API = "https://api.github.com/repos/hianselplayer-pixel/cyber-vocab-app/commits/main";
+    private static final String GITHUB_RAW_HTML = "https://raw.githubusercontent.com/hianselplayer-pixel/cyber-vocab-app/main/index.html";
+    private static final String PREFS_NAME = "cyber_vocab_ota_prefs";
+    private static final String KEY_OTA_SHA = "last_ota_sha";
+    private static final String LIVE_HTML_FILE = "live_index.html";
 
     private WebView webView;
     private TextToSpeech tts;
     private boolean ttsReady = false;
     private ValueCallback<Uri[]> filePathCallback;
     private long lastBackPressMs = 0L;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -142,7 +160,8 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
             }
         });
 
-        webView.loadUrl("file:///android_asset/index.html");
+        loadCurrentAppHtml();
+        checkOtaUpdate(false);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -166,6 +185,99 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         });
     }
 
+    private void loadCurrentAppHtml() {
+        try {
+            File liveFile = new File(getFilesDir(), LIVE_HTML_FILE);
+            String html;
+            if (liveFile.exists() && liveFile.length() > 1000) {
+                html = readStreamToString(new FileInputStream(liveFile));
+            } else {
+                html = readStreamToString(getAssets().open("index.html"));
+            }
+            webView.loadDataWithBaseURL(BASE_ORIGIN, html, "text/html", "UTF-8", null);
+        } catch (Exception e) {
+            webView.loadUrl("file:///android_asset/index.html");
+        }
+    }
+
+    private String readStreamToString(InputStream is) throws Exception {
+        try (InputStream in = is; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            return out.toString(StandardCharsets.UTF_8.name());
+        }
+    }
+
+    private String httpGetString(String urlStr) throws Exception {
+        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+        conn.setRequestMethod("GET");
+        conn.setConnectTimeout(7000);
+        conn.setReadTimeout(12000);
+        conn.setRequestProperty("User-Agent", "CyberVocab-Android-OTA");
+        conn.setRequestProperty("Cache-Control", "no-cache");
+        int code = conn.getResponseCode();
+        if (code != 200) {
+            throw new Exception("HTTP " + code);
+        }
+        return readStreamToString(conn.getInputStream());
+    }
+
+    private void checkOtaUpdate(boolean manualTrigger) {
+        executor.execute(() -> {
+            try {
+                String commitJson = httpGetString(GITHUB_COMMIT_API);
+                JSONObject obj = new JSONObject(commitJson);
+                String latestSha = obj.optString("sha", "").trim();
+                if (latestSha.isEmpty()) return;
+
+                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                String savedSha = prefs.getString(KEY_OTA_SHA, "");
+                File liveFile = new File(getFilesDir(), LIVE_HTML_FILE);
+
+                if (latestSha.equals(savedSha) && liveFile.exists()) {
+                    if (manualTrigger) {
+                        String shortSha = latestSha.substring(0, Math.min(7, latestSha.length()));
+                        runOnUiThread(() -> Toast.makeText(MainActivity.this, "✅ 目前已是雲端最新版本 (" + shortSha + ")", Toast.LENGTH_SHORT).show());
+                    }
+                    return;
+                }
+
+                String latestHtml = httpGetString(GITHUB_RAW_HTML + "?t=" + System.currentTimeMillis());
+                if (!latestHtml.contains("<!DOCTYPE html>") || !latestHtml.contains("</html>")) {
+                    throw new Exception("Invalid HTML payload");
+                }
+
+                File tmpFile = new File(getFilesDir(), LIVE_HTML_FILE + ".tmp");
+                try (FileOutputStream fos = new FileOutputStream(tmpFile)) {
+                    fos.write(latestHtml.getBytes(StandardCharsets.UTF_8));
+                    fos.flush();
+                }
+                if (liveFile.exists()) liveFile.delete();
+                tmpFile.renameTo(liveFile);
+
+                prefs.edit().putString(KEY_OTA_SHA, latestSha).apply();
+                String shortSha = latestSha.substring(0, Math.min(7, latestSha.length()));
+
+                runOnUiThread(() -> {
+                    if (manualTrigger) {
+                        Toast.makeText(MainActivity.this, "⚡ 已更新至最新版本 (" + shortSha + ")，正在重新載入...", Toast.LENGTH_SHORT).show();
+                        loadCurrentAppHtml();
+                    } else {
+                        String js = "if (typeof window.__CYBER_OTA_READY__ === 'function') { window.__CYBER_OTA_READY__('" + shortSha + "'); }";
+                        webView.evaluateJavascript(js, null);
+                    }
+                });
+            } catch (Exception e) {
+                if (manualTrigger) {
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "⚠️ 無法連線檢查更新（離線仍可正常使用）", Toast.LENGTH_SHORT).show());
+                }
+            }
+        });
+    }
+
     @Override
     public void onInit(int status) {
         if (status == TextToSpeech.SUCCESS) {
@@ -176,6 +288,7 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
 
     @Override
     protected void onDestroy() {
+        executor.shutdownNow();
         if (tts != null) {
             tts.stop();
             tts.shutdown();
@@ -190,6 +303,27 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         @JavascriptInterface
         public boolean isAndroidApp() {
             return true;
+        }
+
+        @JavascriptInterface
+        public String getCurrentOtaVersion() {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            String sha = prefs.getString(KEY_OTA_SHA, "");
+            return sha.isEmpty() ? "內建版" : sha.substring(0, Math.min(7, sha.length()));
+        }
+
+        @JavascriptInterface
+        public void checkUpdateNow() {
+            runOnUiThread(() -> Toast.makeText(MainActivity.this, "🔄 正在檢查 GitHub 最新版本...", Toast.LENGTH_SHORT).show());
+            checkOtaUpdate(true);
+        }
+
+        @JavascriptInterface
+        public void applyUpdateNow() {
+            runOnUiThread(() -> {
+                Toast.makeText(MainActivity.this, "⚡ 正在套用最新版本...", Toast.LENGTH_SHORT).show();
+                loadCurrentAppHtml();
+            });
         }
 
         @JavascriptInterface

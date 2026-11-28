@@ -1077,6 +1077,16 @@
       </div>
     </header>
 
+    <!-- OTA Auto-Update Banner (Android Native App) -->
+    <div id="otaUpdateBanner" class="cyber-card pink-accent" style="display:none; padding: 12px 16px; border-color: var(--neon-green); box-shadow: var(--shadow-green);">
+      <div class="field-row" style="justify-content: space-between;">
+        <div style="font-size: 13.5px; font-weight: 800; color: var(--neon-green);">
+          ⚡ 已從 GitHub 自動下載最新版本 (<span id="otaNewSha">latest</span>)！
+        </div>
+        <button class="btn btn-sm btn-green" id="btnApplyOtaBanner">🚀 立即套用更新</button>
+      </div>
+    </div>
+
     <!-- ==================== TAB 1: 特訓測驗 ==================== -->
     <section id="tab-quiz" class="tab-section active">
       <div class="cyber-card">
@@ -2790,9 +2800,23 @@
         showToast(state.stats.accent === 'en-GB' ? '🇬🇧 已切換為英式發音' : '🇺🇸 已切換為美式發音');
       };
 
-      // Install / Download Mobile App Modal
+      // Install / Download Mobile App Modal (or Native Android OTA Update)
       const installModal = document.getElementById('installModal');
-      document.getElementById('btnOpenInstallModal').onclick = () => installModal.classList.add('open');
+      document.getElementById('btnOpenInstallModal').onclick = () => {
+        if (IS_ANDROID_APP && typeof window.AndroidNative.checkUpdateNow === 'function') {
+          window.AndroidNative.checkUpdateNow();
+          return;
+        }
+        installModal.classList.add('open');
+      };
+      const btnApplyOta = document.getElementById('btnApplyOtaBanner');
+      if (btnApplyOta) {
+        btnApplyOta.onclick = () => {
+          if (IS_ANDROID_APP && typeof window.AndroidNative.applyUpdateNow === 'function') {
+            window.AndroidNative.applyUpdateNow();
+          }
+        };
+      }
       document.getElementById('btnCloseInstallModal').onclick = () => installModal.classList.remove('open');
       installModal.onclick = (e) => { if (e.target === installModal) installModal.classList.remove('open'); };
       document.getElementById('btnDirectDownloadApp').onclick = () => downloadAppHtml(false);
@@ -3085,11 +3109,21 @@
       loadData();
       setupPwaSupport();
       if (IS_ANDROID_APP) {
+        const ver = typeof window.AndroidNative.getCurrentOtaVersion === 'function'
+          ? window.AndroidNative.getCurrentOtaVersion()
+          : 'v2.1';
         const sub = document.querySelector('.brand-sub');
-        if (sub) sub.textContent = 'ANDROID NATIVE APK // CYBER NEON v2.0';
+        if (sub) sub.textContent = 'ANDROID NATIVE APK // OTA: ' + ver;
         const installBtn = document.getElementById('btnOpenInstallModal');
-        if (installBtn) installBtn.textContent = '💾 備份匯出';
+        if (installBtn) installBtn.textContent = '🔄 檢查更新';
       }
+      window.__CYBER_OTA_READY__ = (shortSha) => {
+        const banner = document.getElementById('otaUpdateBanner');
+        const shaEl = document.getElementById('otaNewSha');
+        if (shaEl) shaEl.textContent = shortSha || 'latest';
+        if (banner) banner.style.display = 'block';
+        showToast('⚡ 偵測到 GitHub 新版更新，點擊上方橫幅立即套用！', 'success');
+      };
       window.__CYBER_HANDLE_BACK__ = () => {
         const wm = document.getElementById('wordModal');
         if (wm && wm.classList.contains('open')) { wm.classList.remove('open'); return true; }
