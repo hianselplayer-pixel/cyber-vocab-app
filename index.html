@@ -1789,7 +1789,7 @@
 
       if (tabName === 'quiz') {
         populateCategoryDropdowns();
-        if (!state.quiz.deck.length) rebuildQuizDeck(false);
+        if (!state.quiz.deck.length) rebuildQuizDeck(true);
         renderQuizArena();
       } else if (tabName === 'manage') {
         populateCategoryDropdowns();
@@ -1932,7 +1932,7 @@
         if (b) b.onclick = () => {
           state.quiz.category = '__ALL__';
           document.getElementById('quizCategorySelect').value = '__ALL__';
-          rebuildQuizDeck(false);
+          rebuildQuizDeck(true);
         };
         return;
       }
@@ -2503,7 +2503,7 @@
       saveVocab();
       closeWordModal();
       populateCategoryDropdowns();
-      rebuildQuizDeck(false);
+      rebuildQuizDeck(true);
       renderVocabManager();
     }
 
@@ -2583,7 +2583,7 @@
 
       saveVocab();
       populateCategoryDropdowns();
-      rebuildQuizDeck(false);
+      rebuildQuizDeck(true);
       showToast(`🚀 匯入完成：新增 ${added} 筆、更新 ${updated} 筆` + (skipped ? `、略過 ${skipped} 筆` : ''), 'success');
     }
 
@@ -2929,13 +2929,25 @@
       };
 
       document.getElementById('btnResetDefault').onclick = () => {
-        if (!confirm('確定要還原成內建預設題庫（核心單字 1-107 + 賽博科技精選）嗎？自訂新增的單字將會被覆蓋。')) return;
-        state.vocab = DEFAULT_VOCAB.map(item => ({ id: uid(), ...item }));
+        const existingSet = new Set(state.vocab.map(v => v.word.toLowerCase()));
+        let added = 0;
+        DEFAULT_VOCAB.forEach(item => {
+          const key = item.word.toLowerCase();
+          if (!existingSet.has(key)) {
+            state.vocab.push({ id: uid(), ...item });
+            existingSet.add(key);
+            added++;
+          }
+        });
+        state.stats.deletedWords = {};
+        saveStats();
         saveVocab();
         populateCategoryDropdowns();
-        rebuildQuizDeck(false);
+        rebuildQuizDeck(true);
         renderVocabManager();
-        showToast('↺ 已還原預設題庫 (120 筆)', 'success');
+        showToast(added > 0
+          ? `➕ 已累計補回 ${added} 個內建單字（原有自訂單字全部保留，共 ${state.vocab.length} 筆）`
+          : `✅ 內建單字皆已存在，目前共累計 ${state.vocab.length} 筆題庫！`, 'success');
       };
 
       document.getElementById('btnDeleteCategoryWords').onclick = () => {
@@ -2944,13 +2956,17 @@
           showToast('請先在下拉選單選擇一個具體範圍分類再執行清空', 'warn');
           return;
         }
-        const count = state.vocab.filter(v => v.category === cat).length;
+        const removed = state.vocab.filter(v => v.category === cat);
+        const count = removed.length;
         if (!count) return;
         if (!confirm(`確定要刪除範圍「${cat}」中的全部 ${count} 個單字嗎？`)) return;
+        state.stats.deletedWords = state.stats.deletedWords || {};
+        removed.forEach(v => { state.stats.deletedWords[v.word.toLowerCase()] = true; });
         state.vocab = state.vocab.filter(v => v.category !== cat);
+        saveStats();
         saveVocab();
         populateCategoryDropdowns();
-        rebuildQuizDeck(false);
+        rebuildQuizDeck(true);
         renderVocabManager();
         showToast(`🗑️ 已清空「${cat}」(${count} 筆)`, 'warn');
       };
@@ -3166,7 +3182,10 @@
       updateHud();
       populateCategoryDropdowns();
       bindEvents();
-      rebuildQuizDeck(false);
+      rebuildQuizDeck(true);
+      if (newlyMergedCount > 0) {
+        showToast(`⚡ 題庫已自動累計更新：新增 ${newlyMergedCount} 個新單字，原有題庫全部保留！`, 'success');
+      }
     }
 
     if (document.readyState === 'loading') {
