@@ -3422,6 +3422,649 @@
           }).join('');
         }
       }
+      renderBossCodex(currentCodexFilter);
+    }
+
+    // ==================== GEOMETRIC CYBER BOSS ENGINE & CODEX ====================
+    const BOSS_RARITIES = [
+      { key: 'white',   rank: 1, label: '白', fullLabel: '白・普通', weight: 42, color: '#e2e8f0', glow: 'rgba(226,232,240,0.45)', hp: 45,  turns: 6,  xp: 20 },
+      { key: 'blue',    rank: 2, label: '藍', fullLabel: '藍・精良', weight: 26, color: '#38bdf8', glow: 'rgba(56,189,248,0.55)',  hp: 75,  turns: 8,  xp: 35 },
+      { key: 'purple',  rank: 3, label: '紫', fullLabel: '紫・史詩', weight: 16, color: '#c084fc', glow: 'rgba(192,132,252,0.6)',  hp: 115, turns: 10, xp: 60 },
+      { key: 'gold',    rank: 4, label: '金', fullLabel: '金・傳說', weight: 9,  color: '#facc15', glow: 'rgba(250,204,21,0.65)',  hp: 165, turns: 12, xp: 100 },
+      { key: 'red',     rank: 5, label: '紅', fullLabel: '紅・神話', weight: 5,  color: '#ff2a5f', glow: 'rgba(255,42,95,0.7)',    hp: 230, turns: 14, xp: 160 },
+      { key: 'rainbow', rank: 6, label: '🌈', fullLabel: '彩虹・幻世', weight: 2, color: '#00f3ff', glow: 'rgba(255,0,200,0.75)',   hp: 320, turns: 16, xp: 300 }
+    ];
+    const RARITY_BY_KEY = Object.fromEntries(BOSS_RARITIES.map(r => [r.key, r]));
+
+    const BOSS_TYPES = [
+      { id: 'cube',    name: '立方體哨兵', code: 'CUBE-01' },
+      { id: 'prism',   name: '三角稜鏡',   code: 'PRISM-03' },
+      { id: 'hex',     name: '六芒矩陣',   code: 'HEX-06' },
+      { id: 'octa',    name: '八極核心',   code: 'OCTA-08' },
+      { id: 'orbit',   name: '星軌雙環',   code: 'ORBIT-X' },
+      { id: 'shard',   name: '碎晶方尖',   code: 'SHARD-V' },
+      { id: 'deca',    name: '十芒星核',   code: 'DECA-10' },
+      { id: 'gear',    name: '量子齒輪',   code: 'GEAR-Q' },
+      { id: 'vortex',  name: '漩渦奇點',   code: 'VORTEX-9' },
+      { id: 'gemini',  name: '雙子稜柱',   code: 'GEMINI-2' },
+      { id: 'hyper4d', name: '超維魔方',   code: 'HYPER-4D' },
+      { id: 'voideye', name: '虛空之眼',   code: 'VOID-EYE' },
+      { id: 'lotus',   name: '霓虹蓮華',   code: 'LOTUS-N' },
+      { id: 'nova',    name: '裂變十字',   code: 'NOVA-X' },
+      { id: 'astro',   name: '星界羅盤',   code: 'ASTRO-C' },
+      { id: 'ouro',    name: '矩陣巨蛇',   code: 'OURO-∞' },
+      { id: 'chrono',  name: '時空皇冠',   code: 'CHRONO-K' },
+      { id: 'omega',   name: '奇點神核',   code: 'OMEGA-Ω' }
+    ];
+    const BOSS_BY_ID = Object.fromEntries(BOSS_TYPES.map(b => [b.id, b]));
+
+    let currentCodexFilter = 'all';
+    let bossRafId = null;
+    const bossFx = {
+      hitFlash: 0,
+      shake: 0,
+      fadeOut: 0,
+      particles: [],
+      rings: []
+    };
+
+    function rollBossRarity() {
+      const total = BOSS_RARITIES.reduce((s, r) => s + r.weight, 0);
+      let r = Math.random() * total;
+      for (const tier of BOSS_RARITIES) {
+        r -= tier.weight;
+        if (r <= 0) return tier;
+      }
+      return BOSS_RARITIES[0];
+    }
+
+    function spawnNewBoss(avoidId = '') {
+      const pool = BOSS_TYPES.filter(b => b.id !== avoidId);
+      const picked = pool[Math.floor(Math.random() * pool.length)] || BOSS_TYPES[0];
+      const tier = rollBossRarity();
+      state.stats.activeBoss = {
+        id: picked.id,
+        rarity: tier.key,
+        hp: tier.hp,
+        maxHp: tier.hp,
+        turnsLeft: tier.turns,
+        maxTurns: tier.turns
+      };
+      updateBossMiniHud();
+    }
+
+    function calcBossAttack(combo) {
+      const c = Math.max(1, combo || 1);
+      return Math.round(15 * (1 + (c - 1) * 0.28));
+    }
+
+    function triggerBossParticles(count, color, speed = 4) {
+      const canvas = document.getElementById('bossBackdropCanvas');
+      if (!canvas) return;
+      const cx = canvas.width / 2;
+      const cy = canvas.height * 0.44;
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (0.6 + Math.random() * 1.4) * speed;
+        bossFx.particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1,
+          size: 1.5 + Math.random() * 3,
+          color
+        });
+      }
+      bossFx.rings.push({ x: cx, y: cy, r: 24, maxR: Math.min(canvas.width, canvas.height) * 0.45, life: 1, color });
+    }
+
+    function updateBossMiniHud() {
+      const hud = document.getElementById('bossMiniHud');
+      if (!hud) return;
+      if (!state.stats.activeBoss) spawnNewBoss();
+      const b = state.stats.activeBoss;
+      const meta = BOSS_BY_ID[b.id] || BOSS_TYPES[0];
+      const tier = RARITY_BY_KEY[b.rarity] || BOSS_RARITIES[0];
+      const nextAtk = calcBossAttack((state.stats.combo || 0) + 1);
+
+      const tagEl = document.getElementById('bossRarityTag');
+      if (tagEl) {
+        tagEl.className = 'rarity-tag rarity-' + tier.key;
+        tagEl.textContent = tier.label;
+      }
+      const nameEl = document.getElementById('bossNameLabel');
+      if (nameEl) nameEl.textContent = meta.name;
+      const hpEl = document.getElementById('bossHpText');
+      if (hpEl) hpEl.textContent = `${Math.max(0, b.hp)}/${b.maxHp}`;
+      const turnEl = document.getElementById('bossTurnsText');
+      if (turnEl) {
+        turnEl.textContent = `⏳${b.turnsLeft}`;
+        turnEl.style.color = b.turnsLeft <= 2 ? '#ff6b8f' : 'var(--text-sub)';
+      }
+      const atkEl = document.getElementById('bossAtkText');
+      if (atkEl) atkEl.textContent = `⚔️${nextAtk}`;
+
+      const pct = Math.max(0, Math.min(100, Math.round((b.hp / b.maxHp) * 100)));
+      const bar = document.getElementById('bossHpBar');
+      if (bar) {
+        bar.style.width = pct + '%';
+        if (tier.key === 'rainbow') {
+          bar.style.background = 'linear-gradient(90deg, #ff0080, #ffae00, #00ff9d, #00e5ff, #a855f7)';
+        } else {
+          bar.style.background = tier.color;
+        }
+        bar.style.boxShadow = `0 0 8px ${tier.glow}`;
+      }
+      hud.style.borderColor = tier.key === 'rainbow' ? 'rgba(255,255,255,0.55)' : tier.glow;
+    }
+
+    function recordBossCapture(bossId, rarityKey) {
+      state.stats.bossCodex = state.stats.bossCodex || {};
+      const entry = state.stats.bossCodex[bossId] || { count: 0, highest: rarityKey, rarities: {} };
+      entry.count = (entry.count || 0) + 1;
+      entry.rarities = entry.rarities || {};
+      entry.rarities[rarityKey] = (entry.rarities[rarityKey] || 0) + 1;
+      const curRank = (RARITY_BY_KEY[entry.highest] || BOSS_RARITIES[0]).rank;
+      const newRank = (RARITY_BY_KEY[rarityKey] || BOSS_RARITIES[0]).rank;
+      if (newRank > curRank) entry.highest = rarityKey;
+      state.stats.bossCodex[bossId] = entry;
+    }
+
+    function handleBossTurn(isCorrect) {
+      if (state.stats.bossEnabled === false) return;
+      if (!state.stats.activeBoss) spawnNewBoss();
+      const b = state.stats.activeBoss;
+      const meta = BOSS_BY_ID[b.id] || BOSS_TYPES[0];
+      const tier = RARITY_BY_KEY[b.rarity] || BOSS_RARITIES[0];
+
+      b.turnsLeft = Math.max(0, (b.turnsLeft || 1) - 1);
+
+      if (isCorrect) {
+        const dmg = calcBossAttack(state.stats.combo || 1);
+        b.hp = Math.max(0, b.hp - dmg);
+        bossFx.hitFlash = 1;
+        bossFx.shake = 10;
+        const pColor = tier.key === 'rainbow' ? `hsl(${(Date.now() / 8) % 360}, 100%, 65%)` : tier.color;
+        triggerBossParticles(14, pColor, 3.2);
+
+        if (b.hp <= 0) {
+          recordBossCapture(b.id, b.rarity);
+          state.stats.xp = (state.stats.xp || 0) + tier.xp;
+          triggerBossParticles(36, pColor, 6.2);
+          showToast(`🏆 擊破並收錄 [${tier.label}] ${meta.name} (+${tier.xp} XP)`, 'success');
+          spawnNewBoss(b.id);
+          return;
+        }
+      }
+
+      if (b.turnsLeft <= 0 && b.hp > 0) {
+        bossFx.fadeOut = 1;
+        showToast(`💨 [${tier.label}] ${meta.name} 回合耗盡消失（未收錄）`, 'warn');
+        spawnNewBoss(b.id);
+        return;
+      }
+
+      updateBossMiniHud();
+    }
+
+    function drawPolygon(ctx, cx, cy, r, sides, rot) {
+      ctx.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const a = rot + (i * Math.PI * 2) / sides;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    function drawStar(ctx, cx, cy, rOuter, rInner, points, rot) {
+      ctx.beginPath();
+      for (let i = 0; i < points * 2; i++) {
+        const r = i % 2 === 0 ? rOuter : rInner;
+        const a = rot + (i * Math.PI) / points;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    function drawGeometryBoss(ctx, cx, cy, R, shapeId, color, secColor, t, hitFlash = 0) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const strokeCol = hitFlash > 0.25 ? '#ffffff' : color;
+      ctx.strokeStyle = strokeCol;
+      ctx.fillStyle = strokeCol;
+      ctx.lineWidth = Math.max(1.2, R * 0.018);
+      ctx.shadowBlur = Math.min(28, R * 0.22);
+      ctx.shadowColor = strokeCol;
+
+      // Subtle ambient outer ring
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 1.05, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 0.88;
+
+      switch (shapeId) {
+        case 'cube': {
+          drawPolygon(ctx, 0, 0, R * 0.9, 4, t * 0.5);
+          ctx.strokeStyle = secColor;
+          drawPolygon(ctx, 0, 0, R * 0.62, 4, -t * 0.9 + Math.PI / 4);
+          drawPolygon(ctx, 0, 0, R * 0.34, 4, t * 1.4);
+          for (let i = 0; i < 4; i++) {
+            const a = t * 0.5 + (i * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * R * 0.9, Math.sin(a) * R * 0.9, R * 0.05, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          break;
+        }
+        case 'prism': {
+          drawPolygon(ctx, 0, 0, R * 0.95, 3, t * 0.6);
+          ctx.strokeStyle = secColor;
+          drawPolygon(ctx, 0, 0, R * 0.95, 3, -t * 0.6 + Math.PI);
+          drawPolygon(ctx, 0, 0, R * 0.45, 3, t * 1.5);
+          break;
+        }
+        case 'hex': {
+          drawPolygon(ctx, 0, 0, R * 0.95, 6, t * 0.35);
+          drawPolygon(ctx, 0, 0, R * 0.66, 6, -t * 0.7);
+          ctx.strokeStyle = secColor;
+          drawPolygon(ctx, 0, 0, R * 0.38, 6, t * 1.1);
+          for (let i = 0; i < 6; i++) {
+            const a = t * 0.35 + (i * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * R * 0.38, Math.sin(a) * R * 0.38);
+            ctx.lineTo(Math.cos(a) * R * 0.95, Math.sin(a) * R * 0.95);
+            ctx.stroke();
+          }
+          break;
+        }
+        case 'octa': {
+          drawPolygon(ctx, 0, 0, R * 0.94, 8, t * 0.4);
+          ctx.strokeStyle = secColor;
+          drawPolygon(ctx, 0, 0, R * 0.72, 8, -t * 0.65);
+          drawPolygon(ctx, 0, 0, R * 0.5, 4, t * 1.2);
+          break;
+        }
+        case 'orbit': {
+          for (let i = 0; i < 3; i++) {
+            ctx.save();
+            ctx.rotate(t * 0.35 + (i * Math.PI) / 3);
+            ctx.strokeStyle = i === 1 ? secColor : strokeCol;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, R * 0.98, R * 0.36, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            const mx = Math.cos(t * 1.8 + i * 2) * R * 0.98;
+            const my = Math.sin(t * 1.8 + i * 2) * R * 0.36;
+            ctx.beginPath();
+            ctx.arc(mx, my, R * 0.055, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          drawPolygon(ctx, 0, 0, R * 0.24, 6, -t);
+          break;
+        }
+        case 'shard': {
+          for (let i = 0; i < 8; i++) {
+            const a = t * 0.5 + (i * Math.PI) / 4;
+            ctx.strokeStyle = i % 2 === 0 ? strokeCol : secColor;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * R * 0.35, Math.sin(a) * R * 0.35);
+            ctx.lineTo(Math.cos(a - 0.14) * R * 0.72, Math.sin(a - 0.14) * R * 0.72);
+            ctx.lineTo(Math.cos(a) * R * 1.0, Math.sin(a) * R * 1.0);
+            ctx.lineTo(Math.cos(a + 0.14) * R * 0.72, Math.sin(a + 0.14) * R * 0.72);
+            ctx.closePath();
+            ctx.stroke();
+          }
+          drawPolygon(ctx, 0, 0, R * 0.26, 4, -t * 1.5);
+          break;
+        }
+        case 'deca': {
+          drawStar(ctx, 0, 0, R * 0.98, R * 0.52, 10, t * 0.35);
+          ctx.strokeStyle = secColor;
+          drawStar(ctx, 0, 0, R * 0.56, R * 0.25, 5, -t * 0.9);
+          break;
+        }
+        case 'gear': {
+          drawStar(ctx, 0, 0, R * 0.95, R * 0.76, 12, t * 0.45);
+          ctx.strokeStyle = secColor;
+          drawStar(ctx, 0, 0, R * 0.6, R * 0.44, 8, -t * 0.9);
+          ctx.beginPath();
+          ctx.arc(0, 0, R * 0.22, 0, Math.PI * 2);
+          ctx.stroke();
+          break;
+        }
+        case 'vortex': {
+          for (let arm = 0; arm < 5; arm++) {
+            ctx.strokeStyle = arm % 2 === 0 ? strokeCol : secColor;
+            ctx.beginPath();
+            for (let s = 0; s <= 24; s++) {
+              const frac = s / 24;
+              const a = t * 1.1 + (arm * Math.PI * 2) / 5 + frac * 2.6;
+              const rad = R * (0.14 + frac * 0.85);
+              const x = Math.cos(a) * rad;
+              const y = Math.sin(a) * rad;
+              if (s === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+          break;
+        }
+        case 'gemini': {
+          const d = R * 0.44;
+          const x1 = Math.cos(t * 0.8) * d, y1 = Math.sin(t * 0.8) * d;
+          const x2 = -x1, y2 = -y1;
+          ctx.strokeStyle = secColor;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.strokeStyle = strokeCol;
+          drawPolygon(ctx, x1, y1, R * 0.44, 4, t * 1.5);
+          ctx.strokeStyle = secColor;
+          drawPolygon(ctx, x2, y2, R * 0.44, 4, -t * 1.5);
+          break;
+        }
+        case 'hyper4d': {
+          // 4D Tesseract rotating projection
+          const verts = [];
+          for (let i = 0; i < 16; i++) {
+            let x = (i & 1) ? 1 : -1;
+            let y = (i & 2) ? 1 : -1;
+            let z = (i & 4) ? 1 : -1;
+            let w = (i & 8) ? 1 : -1;
+            const c1 = Math.cos(t * 0.65), s1 = Math.sin(t * 0.65);
+            const nx = x * c1 - w * s1, nw = x * s1 + w * c1;
+            x = nx; w = nw;
+            const c2 = Math.cos(t * 0.45), s2 = Math.sin(t * 0.45);
+            const ny = y * c2 - z * s2, nz = y * s2 + z * c2;
+            y = ny; z = nz;
+            const p4 = 1 / (2.6 - w);
+            const x3 = x * p4, y3 = y * p4, z3 = z * p4;
+            const p3 = 1 / (2.4 - z3);
+            verts.push([x3 * p3 * R * 1.85, y3 * p3 * R * 1.85]);
+          }
+          for (let i = 0; i < 16; i++) {
+            for (let b = 0; b < 4; b++) {
+              const j = i ^ (1 << b);
+              if (j > i) {
+                ctx.strokeStyle = b === 3 ? secColor : strokeCol;
+                ctx.beginPath();
+                ctx.moveTo(verts[i][0], verts[i][1]);
+                ctx.lineTo(verts[j][0], verts[j][1]);
+                ctx.stroke();
+              }
+            }
+          }
+          break;
+        }
+        case 'voideye': {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, R * 0.98, R * 0.56, Math.sin(t * 0.5) * 0.18, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = secColor;
+          ctx.beginPath();
+          ctx.arc(0, 0, R * 0.44, 0, Math.PI * 2);
+          ctx.stroke();
+          drawPolygon(ctx, 0, 0, R * 0.34, 3, t * 1.1);
+          drawPolygon(ctx, 0, 0, R * 0.34, 3, -t * 1.1 + Math.PI);
+          ctx.beginPath();
+          ctx.arc(0, 0, R * 0.1, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
+        case 'lotus': {
+          for (let i = 0; i < 8; i++) {
+            ctx.save();
+            ctx.rotate(t * 0.35 + (i * Math.PI) / 4);
+            ctx.strokeStyle = i % 2 === 0 ? strokeCol : secColor;
+            ctx.beginPath();
+            ctx.ellipse(R * 0.45, 0, R * 0.48, R * 0.18, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          drawPolygon(ctx, 0, 0, R * 0.28, 8, -t);
+          break;
+        }
+        case 'nova': {
+          drawStar(ctx, 0, 0, R * 1.0, R * 0.22, 4, t * 0.7);
+          ctx.strokeStyle = secColor;
+          drawStar(ctx, 0, 0, R * 0.78, R * 0.18, 4, -t * 0.9 + Math.PI / 4);
+          ctx.beginPath();
+          ctx.arc(0, 0, R * 0.55, 0, Math.PI * 2);
+          ctx.stroke();
+          break;
+        }
+        case 'astro': {
+          ctx.beginPath(); ctx.arc(0, 0, R * 0.95, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, R * 0.68, 0, Math.PI * 2); ctx.stroke();
+          drawStar(ctx, 0, 0, R * 0.92, R * 0.15, 8, t * 0.4);
+          ctx.strokeStyle = secColor;
+          drawPolygon(ctx, 0, 0, R * 0.5, 4, -t * 0.8);
+          break;
+        }
+        case 'ouro': {
+          ctx.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const p = (i / 60) * Math.PI * 2;
+            const x = Math.sin(p + t * 0.6) * R * 0.92;
+            const y = Math.sin((p + t * 0.6) * 2) * R * 0.48;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.stroke();
+          ctx.strokeStyle = secColor;
+          for (let k = 0; k < 6; k++) {
+            const p = t * 1.3 + (k * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.arc(Math.sin(p) * R * 0.92, Math.sin(p * 2) * R * 0.48, R * 0.055, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          break;
+        }
+        case 'chrono': {
+          drawPolygon(ctx, 0, 0, R * 0.94, 12, t * 0.25);
+          ctx.strokeStyle = secColor;
+          drawStar(ctx, 0, 0, R * 0.86, R * 0.54, 6, -t * 0.5);
+          ctx.strokeStyle = strokeCol;
+          ctx.beginPath();
+          ctx.moveTo(0, 0); ctx.lineTo(Math.cos(t * 1.8) * R * 0.65, Math.sin(t * 1.8) * R * 0.65);
+          ctx.moveTo(0, 0); ctx.lineTo(Math.cos(t * 0.35) * R * 0.45, Math.sin(t * 0.35) * R * 0.45);
+          ctx.stroke();
+          break;
+        }
+        case 'omega':
+        default: {
+          drawStar(ctx, 0, 0, R * 0.98, R * 0.62, 12, t * 0.3);
+          ctx.strokeStyle = secColor;
+          drawPolygon(ctx, 0, 0, R * 0.72, 6, -t * 0.6);
+          drawPolygon(ctx, 0, 0, R * 0.72, 6, t * 0.6 + Math.PI / 6);
+          ctx.strokeStyle = strokeCol;
+          drawStar(ctx, 0, 0, R * 0.42, R * 0.16, 6, -t * 1.2);
+          break;
+        }
+      }
+      ctx.restore();
+    }
+
+    function initBossEngine() {
+      if (!state.stats.activeBoss) spawnNewBoss();
+      updateBossMiniHud();
+      const canvas = document.getElementById('bossBackdropCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      let startTs = performance.now();
+      function loop(now) {
+        bossRafId = requestAnimationFrame(loop);
+        if (document.hidden || state.stats.bossEnabled === false) return;
+
+        const t = (now - startTs) * 0.001;
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const b = state.stats.activeBoss;
+        if (!b) return;
+        const tier = RARITY_BY_KEY[b.rarity] || BOSS_RARITIES[0];
+
+        let primary = tier.color;
+        let secondary = '#ff00c8';
+        if (tier.key === 'rainbow') {
+          const hue = (t * 95) % 360;
+          primary = `hsl(${hue}, 100%, 62%)`;
+          secondary = `hsl(${(hue + 140) % 360}, 100%, 62%)`;
+        } else if (tier.key === 'white') {
+          secondary = '#94a3b8';
+        } else if (tier.key === 'blue') {
+          secondary = '#00f3ff';
+        } else if (tier.key === 'purple') {
+          secondary = '#ff00c8';
+        } else if (tier.key === 'gold') {
+          secondary = '#ff9900';
+        } else if (tier.key === 'red') {
+          secondary = '#ffe600';
+        }
+
+        const shakeX = bossFx.shake > 0.2 ? (Math.random() - 0.5) * bossFx.shake * 2 : 0;
+        const shakeY = bossFx.shake > 0.2 ? (Math.random() - 0.5) * bossFx.shake * 2 : 0;
+        bossFx.shake *= 0.85;
+        bossFx.hitFlash *= 0.86;
+        bossFx.fadeOut *= 0.92;
+
+        const baseR = Math.min(w, h) * 0.30;
+        const pulseR = baseR * (1 + Math.sin(t * 2.1) * 0.035);
+        const cx = w * 0.5 + shakeX;
+        const cy = h * 0.44 + Math.sin(t * 1.2) * (h * 0.015) + shakeY;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.18, 0.52 - bossFx.fadeOut * 0.35);
+        drawGeometryBoss(ctx, cx, cy, pulseR, b.id, primary, secondary, t, bossFx.hitFlash);
+        ctx.restore();
+
+        // Shockwave rings
+        for (let i = bossFx.rings.length - 1; i >= 0; i--) {
+          const rg = bossFx.rings[i];
+          rg.r += (rg.maxR - rg.r) * 0.14;
+          rg.life -= 0.04;
+          if (rg.life <= 0) { bossFx.rings.splice(i, 1); continue; }
+          ctx.save();
+          ctx.strokeStyle = rg.color;
+          ctx.globalAlpha = rg.life * 0.55;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Particles
+        for (let i = bossFx.particles.length - 1; i >= 0; i--) {
+          const p = bossFx.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          p.life -= 0.028;
+          if (p.life <= 0) { bossFx.particles.splice(i, 1); continue; }
+          ctx.save();
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.life * 0.85;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      bossRafId = requestAnimationFrame(loop);
+
+      return () => {
+        if (bossRafId) cancelAnimationFrame(bossRafId);
+        window.removeEventListener('resize', resize);
+      };
+    }
+
+    function renderBossCodex(filterKey = 'all') {
+      currentCodexFilter = filterKey;
+      const codex = state.stats.bossCodex || {};
+      const unlockedCount = BOSS_TYPES.filter(b => codex[b.id] && codex[b.id].count > 0).length;
+      const totalKills = Object.values(codex).reduce((s, e) => s + (e.count || 0), 0);
+
+      const sumEl = document.getElementById('bossCodexSummary');
+      if (sumEl) sumEl.textContent = `${unlockedCount} / ${BOSS_TYPES.length}・討伐 ${totalKills}`;
+
+      const grid = document.getElementById('bossCodexGrid');
+      if (!grid) return;
+
+      const list = BOSS_TYPES.filter(b => {
+        if (filterKey === 'all') return true;
+        const e = codex[b.id];
+        return e && e.rarities && e.rarities[filterKey] > 0;
+      });
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1; padding: 16px;">尚未收錄此稀有度的幾何 BOSS</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(b => {
+        const entry = codex[b.id];
+        const unlocked = !!(entry && entry.count > 0);
+        const hi = unlocked ? (entry.highest || 'white') : '';
+        const tier = RARITY_BY_KEY[hi] || BOSS_RARITIES[0];
+        const pipsHtml = unlocked
+          ? BOSS_RARITIES.filter(r => entry.rarities && entry.rarities[r.key] > 0).map(r => {
+              const bg = r.key === 'rainbow'
+                ? 'linear-gradient(135deg,#ff0080,#ffe600,#00ff9d,#00e5ff,#a855f7)'
+                : r.color;
+              return `<span class="boss-pip" style="background:${bg};" title="${r.fullLabel} x${entry.rarities[r.key]}"></span>`;
+            }).join('')
+          : '';
+
+        return `
+          <div class="boss-card ${unlocked ? 'tier-' + hi : 'locked'}">
+            <canvas class="boss-mini-cv" width="60" height="60" data-shape="${b.id}" data-tier="${unlocked ? hi : 'locked'}"></canvas>
+            <div style="font-size:0.84rem; font-weight:800; color:${unlocked ? '#fff' : 'var(--text-muted)'};">
+              ${unlocked ? escHtml(b.name) : '???'}
+            </div>
+            ${unlocked
+              ? `<span class="rarity-tag rarity-${hi}">${tier.fullLabel}</span>
+                 <div class="boss-pips">${pipsHtml}</div>
+                 <div style="font-size:0.7rem; color:var(--text-sub); font-family:var(--font-mono);">討伐 ${entry.count} 次</div>`
+              : `<span style="font-size:0.72rem; color:var(--text-muted);">未收錄</span>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.boss-mini-cv').forEach(cv => {
+        const c = cv.getContext('2d');
+        const shape = cv.dataset.shape;
+        const tierKey = cv.dataset.tier;
+        c.clearRect(0, 0, 60, 60);
+        if (tierKey === 'locked') {
+          c.globalAlpha = 0.28;
+          drawGeometryBoss(c, 30, 30, 22, shape, '#64748b', '#475569', 0.4, 0);
+        } else {
+          const tObj = RARITY_BY_KEY[tierKey] || BOSS_RARITIES[0];
+          const sec = tierKey === 'rainbow' ? '#ff00c8' : (tierKey === 'gold' ? '#ff9900' : '#00f3ff');
+          drawGeometryBoss(c, 30, 30, 22, shape, tObj.color, sec, 0.7, 0);
+        }
+      });
     }
 
     // ==================== BUILT-IN HTML/JS SOURCE EDITOR ====================
@@ -3559,6 +4202,25 @@
         applyVisualSettings();
         saveStats();
       };
+
+      document.getElementById('setBossToggle').onchange = (e) => {
+        state.stats.bossEnabled = e.target.checked;
+        applyVisualSettings();
+        saveStats();
+        if (state.stats.bossEnabled) updateBossMiniHud();
+      };
+
+      document.querySelectorAll('#bossCodexFilters button').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('#bossCodexFilters button').forEach(b => {
+            b.classList.remove('btn-primary');
+            b.classList.add('btn-ghost');
+          });
+          btn.classList.remove('btn-ghost');
+          btn.classList.add('btn-primary');
+          renderBossCodex(btn.dataset.rarity || 'all');
+        };
+      });
 
       document.getElementById('setAccentSelect').onchange = (e) => {
         state.stats.accent = e.target.value;
@@ -3985,8 +4647,11 @@
       window.__CYBER_VOCAB_CLEANUP__ = () => {
         window.removeEventListener('keydown', onKeyDown);
         window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+        if (typeof bossCleanupFn === 'function') bossCleanupFn();
       };
     }
+
+    let bossCleanupFn = null;
 
     // ==================== BOOTSTRAP ====================
     function boot() {
@@ -3997,7 +4662,7 @@
       if (IS_ANDROID_APP) {
         const ver = typeof window.AndroidNative.getCurrentOtaVersion === 'function'
           ? window.AndroidNative.getCurrentOtaVersion()
-          : 'v2.2';
+          : 'v2.3';
         const sub = document.querySelector('.brand-sub');
         if (sub) sub.textContent = 'ANDROID APK // OTA: ' + ver;
         const installBtn = document.getElementById('btnOpenInstallModal');
@@ -4022,7 +4687,9 @@
       updateHud();
       populateCategoryDropdowns();
       bindEvents();
+      bossCleanupFn = initBossEngine();
       restoreQuizSession();
+      renderBossCodex('all');
       if (newlyMergedCount > 0) {
         showToast(`⚡ 題庫已累計新增 ${newlyMergedCount} 字（答題記錄完整保留）`, 'success');
       }
