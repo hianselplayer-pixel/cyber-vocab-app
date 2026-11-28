@@ -2418,6 +2418,8 @@
       };
       document.getElementById('chkAutoNextChoice').onchange = (e) => {
         state.quiz.autoNextChoice = e.target.checked;
+        state.stats.autoNextChoice = e.target.checked;
+        saveStats();
       };
       document.getElementById('btnMcSpeak').onclick = () => speakText(item.word);
       document.getElementById('btnToggleStarQuiz').onclick = () => toggleStar(item);
