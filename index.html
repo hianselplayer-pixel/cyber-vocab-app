@@ -1161,14 +1161,13 @@
         <div class="brand-logo">V+</div>
         <div>
           <h1 class="brand-title">英文單字特訓隨身寶</h1>
-          <div class="brand-sub">CYBER NEON OFFLINE ENGINE // v2.0</div>
+          <div class="brand-sub">CYBER NEON OFFLINE // v2.2</div>
         </div>
       </div>
       <div class="hud-actions">
         <span class="hud-pill" id="hudLevel">LV.1 // 0 XP</span>
         <span class="hud-pill pink" id="hudCombo">🔥 0</span>
-        <button class="btn btn-sm btn-ghost" id="btnSoundToggle" title="切換賽博音效">🔊 音效</button>
-        <button class="btn btn-sm btn-pink" id="btnOpenInstallModal">📲 下載手機 App</button>
+        <button class="btn btn-sm btn-ghost" id="btnQuickSettings" title="開啟設定">⚙️</button>
       </div>
     </header>
 
@@ -1301,12 +1300,12 @@
       <div class="cyber-card">
         <div class="section-title">
           <span>📊 賽博特訓戰績儀表板</span>
-          <button class="btn btn-sm btn-danger" id="btnResetStats">🧹 清除戰績</button>
+          <span class="badge" id="statsRankBadge">CYBER ROOKIE</span>
         </div>
         <div class="stat-grid" id="statsGrid"></div>
         <div style="margin-top: 8px;">
           <div class="form-label">各範圍題庫分布與熟練度</div>
-          <div id="categoryStatsList" style="display: grid; gap: 8px;"></div>
+          <div id="categoryStatsList" style="display: grid; gap: 7px;"></div>
         </div>
       </div>
 
@@ -1322,42 +1321,180 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 5: 程式碼編輯 ==================== -->
-    <section id="tab-code" class="tab-section">
-      <div class="cyber-card pink-accent">
-        <div class="section-title">
-          <span>🛠️ 內建 HTML / CSS / JS 原始碼編輯器</span>
-          <span class="badge pink" id="codeMetaBadge">0 行 / 0 KB</span>
-        </div>
-        <p style="font-size: 12.5px; color: var(--text-sub); margin-top: 0;">
-          此處已載入整套 App 的完整單一 HTML 原始碼。您可直接修改樣式、邏輯或預設題庫，即時重載測試，或一鍵下載為獨立離線 HTML App！
-        </p>
+    <!-- ==================== TAB 5: 系統設定中心 ==================== -->
+    <section id="tab-settings" class="tab-section">
+      <!-- 1. 外觀與字體設定 -->
+      <details class="settings-details" open>
+        <summary class="settings-summary">🎨 外觀與字體設定</summary>
+        <div class="settings-body">
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title">文字大小</div>
+              <div class="setting-row-desc">即時調整全站字體比例</div>
+            </div>
+            <select id="setFontSize" class="select" style="width: auto; min-width: 120px;">
+              <option value="11.5">極小 (超緊湊)</option>
+              <option value="13">精巧 (預設)</option>
+              <option value="14.5">標準</option>
+              <option value="16">較大</option>
+            </select>
+          </div>
 
-        <div class="field-row" style="margin-bottom: 10px;">
-          <input type="text" id="codeSearchInput" class="input" placeholder="🔎 搜尋原始碼關鍵字並跳轉..." style="flex: 1; min-width: 170px;" />
-          <button class="btn btn-sm" id="btnCodeFindNext">找下一個</button>
-          <label class="toggle-label">
-            <input type="checkbox" id="chkCodeWrap" /> 自動換行
-          </label>
-        </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title">賽博霓虹配色主題</div>
+              <div class="setting-row-desc">切換介面主色光暈風格</div>
+            </div>
+            <select id="setTheme" class="select" style="width: auto; min-width: 130px;">
+              <option value="cyber">⚡ 電馭青粉 (預設)</option>
+              <option value="matrix">💚 駭客矩陣綠</option>
+              <option value="violet">🔮 暗夜紫金</option>
+              <option value="crimson">🔥 赤焰霓虹紅</option>
+            </select>
+          </div>
 
-        <div class="field-row" style="margin-bottom: 10px;">
-          <button class="btn btn-primary" id="btnApplyCode">💾 套用變更並重載 App</button>
-          <button class="btn btn-pink" id="btnDownloadCode">📥 下載修改後的 App (HTML)</button>
-          <button class="btn btn-green btn-sm" id="btnSyncVocabToCode" title="將您目前新增/修改的題庫直接寫入編輯器原始碼中">🔄 同步目前題庫進原始碼</button>
-          <button class="btn btn-ghost btn-sm" id="btnCopyCode">📋 複製全部</button>
-          <button class="btn btn-yellow btn-sm" id="btnRestoreCode">↺ 還原原始碼</button>
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title">背景賽博網格與掃描線特效</div>
+              <div class="setting-row-desc">關閉可讓文字更純粹、手機更省電</div>
+            </div>
+            <label class="toggle-label">
+              <input type="checkbox" id="setFxToggle" checked /> 開啟特效
+            </label>
+          </div>
         </div>
+      </details>
 
-        <div style="margin-bottom: 10px;">
+      <!-- 2. 語音與學習測驗設定 -->
+      <details class="settings-details" open>
+        <summary class="settings-summary">🔊 語音與測驗偏好設定</summary>
+        <div class="settings-body">
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title">賽博互動音效</div>
+              <div class="setting-row-desc">答對、答錯與翻卡離線合成音效</div>
+            </div>
+            <button class="btn btn-sm btn-ghost" id="btnSoundToggle">🔊 音效開啟</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title">英語發音口音</div>
+              <div class="setting-row-desc">切換美式或英式發音</div>
+            </div>
+            <select id="setAccentSelect" class="select" style="width: auto; min-width: 125px;">
+              <option value="en-US">🇺🇸 美式英語</option>
+              <option value="en-GB">🇬🇧 英式英語</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div style="flex: 1; min-width: 160px;">
+              <div class="setting-row-title">語音朗讀速度：<span id="setSpeechRateVal" style="color:var(--neon-cyan);">0.95x</span></div>
+              <input type="range" id="setSpeechRate" min="0.6" max="1.3" step="0.05" value="0.95" style="width:100%; accent-color: var(--neon-cyan); margin-top: 4px;" />
+            </div>
+            <button class="btn btn-sm btn-ghost" id="btnTestSpeech">🔊 試聽</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title">答題後自動朗讀單字</div>
+              <div class="setting-row-desc">克漏字與選擇題揭曉時自動發音</div>
+            </div>
+            <label class="toggle-label">
+              <input type="checkbox" id="setAutoSpeak" checked /> 自動發音
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title">克漏字自動顯示中文提示</div>
+              <div class="setting-row-desc">不用每次手動點「看中文提示」</div>
+            </div>
+            <label class="toggle-label">
+              <input type="checkbox" id="setClozeAutoHint" /> 自動顯示
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title">四選一答對自動下一題</div>
+              <div class="setting-row-desc">答對後 0.9 秒自動跳轉下一題</div>
+            </div>
+            <label class="toggle-label">
+              <input type="checkbox" id="setAutoNextChoice" /> 自動下一題
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <!-- 3. 重要系統設定：更新、完整備份與重設 -->
+      <details class="settings-details">
+        <summary class="settings-summary">☁️ 重要設定：雲端更新、備份與資料管理</summary>
+        <div class="settings-body">
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title" id="otaSettingTitle">雲端自動更新 / 下載手機 App</div>
+              <div class="setting-row-desc" id="otaSettingDesc">檢查 GitHub 最新版本或下載獨立離線檔</div>
+            </div>
+            <button class="btn btn-sm btn-pink" id="btnOpenInstallModal">📲 檢查更新 / 下載</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title">完整資料備份與還原</div>
+              <div class="setting-row-desc">打包所有題庫、收藏、錯題、XP 與偏好設定</div>
+            </div>
+            <div class="field-row">
+              <button class="btn btn-sm btn-green" id="btnExportFullBackup">📤 匯出完整備份</button>
+              <button class="btn btn-sm btn-primary" id="btnImportFullBackup">📥 匯入備份</button>
+              <input type="file" id="fullBackupFileInput" accept=".json,application/json" style="display:none;" />
+            </div>
+          </div>
+
+          <div class="setting-row" style="border-color: rgba(255, 42, 95, 0.35);">
+            <div>
+              <div class="setting-row-title" style="color: #ff7a9b;">清除所有學習戰績</div>
+              <div class="setting-row-desc">重設 XP、連擊、熟記與錯題本（不會刪除單字）</div>
+            </div>
+            <button class="btn btn-sm btn-danger" id="btnResetStats">🧹 清除戰績</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- 4. 進階開發者子項：內建 HTML/JS 原始碼編輯器 -->
+      <details class="settings-details pink-accent" id="codeEditorDetails">
+        <summary class="settings-summary" style="color: #ff8ae8;">🛠️ 進階設定：HTML / JS 原始碼編輯器</summary>
+        <div class="settings-body">
+          <div class="field-row" style="justify-content: space-between;">
+            <span style="font-size: 0.84rem; color: var(--text-sub);">修改整套 App 原始碼並即時測試或下載獨立 HTML</span>
+            <span class="badge pink" id="codeMetaBadge">0 行 / 0 KB</span>
+          </div>
+
+          <div class="field-row">
+            <input type="text" id="codeSearchInput" class="input" placeholder="🔎 搜尋原始碼關鍵字並跳轉..." style="flex: 1; min-width: 150px;" />
+            <button class="btn btn-sm" id="btnCodeFindNext">找下一個</button>
+            <label class="toggle-label">
+              <input type="checkbox" id="chkCodeWrap" /> 自動換行
+            </label>
+          </div>
+
+          <div class="field-row">
+            <button class="btn btn-sm btn-primary" id="btnApplyCode">💾 套用變更並重載 App</button>
+            <button class="btn btn-sm btn-pink" id="btnDownloadCode">📥 下載修改後的 App (HTML)</button>
+            <button class="btn btn-sm btn-green" id="btnSyncVocabToCode">🔄 同步題庫進原始碼</button>
+            <button class="btn btn-sm btn-ghost" id="btnCopyCode">📋 複製</button>
+            <button class="btn btn-sm btn-yellow" id="btnRestoreCode">↺ 還原</button>
+          </div>
+
           <label class="toggle-label">
             <input type="checkbox" id="chkEmbedVocabOnDownload" checked />
-            下載 HTML 時自動把「目前最新題庫」永久打包進檔案中（換手機開啟也有您的自訂單字！）
+            下載 HTML 時自動把「目前最新題庫」永久打包進檔案中
           </label>
-        </div>
 
-        <textarea id="codeEditorArea" class="code-editor-area" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
-      </div>
+          <textarea id="codeEditorArea" class="code-editor-area" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+      </details>
     </section>
   </div>
 
@@ -1368,7 +1505,7 @@
       <button class="nav-btn" data-tab="manage"><span class="nav-ico">📚</span><span>題庫管理</span></button>
       <button class="nav-btn" data-tab="import"><span class="nav-ico">📥</span><span>批量匯入</span></button>
       <button class="nav-btn" data-tab="stats"><span class="nav-ico">📊</span><span>戰績中心</span></button>
-      <button class="nav-btn" data-tab="code"><span class="nav-ico">🛠️</span><span>程式碼編輯</span></button>
+      <button class="nav-btn" data-tab="settings"><span class="nav-ico">⚙️</span><span>設定</span></button>
     </div>
   </nav>
 
@@ -2063,16 +2200,18 @@
           </div>
         </div>
 
-        <div id="clozeMeaningHint" style="display:none; margin-bottom: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(255, 230, 0, 0.1); border: 1px solid rgba(255, 230, 0, 0.4); color: var(--neon-yellow); font-weight: 700; font-size: 14px;">
+        <div id="clozeMeaningHint" style="display:${state.stats.clozeAutoHint ? 'block' : 'none'}; margin-bottom: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 230, 0, 0.1); border: 1px solid rgba(255, 230, 0, 0.4); color: var(--neon-yellow); font-weight: 700; font-size: 0.92rem;">
           中文提示：${escHtml(item.meaning)}
         </div>
 
         <div class="sentence-box" id="clozeSentenceBox">${clozeHtml}</div>
 
         <div class="cloze-input-group">
-          <input type="text" id="clozeInput" class="input cloze-input" placeholder="輸入完整單字，或輸入 1 跳過..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-          <button class="btn btn-primary" id="btnClozeSubmit">送出</button>
-          <button class="btn btn-yellow" id="btnClozeSkip" title="輸入 1 或點擊跳過並顯示答案">跳過 (1)</button>
+          <input type="text" id="clozeInput" class="input cloze-input" placeholder="輸入完整英文單字（或輸入 1 跳過）" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+          <div class="cloze-btn-row">
+            <button class="btn btn-primary" id="btnClozeSubmit">✅ 送出確認</button>
+            <button class="btn btn-yellow" id="btnClozeSkip" title="輸入 1 或點擊跳過並顯示答案">⏭️ 跳過 (1)</button>
+          </div>
         </div>
 
         <div class="feedback-box" id="clozeFeedback"></div>
@@ -2088,6 +2227,11 @@
       const sentBox = document.getElementById('clozeSentenceBox');
 
       setTimeout(() => { if (inputEl) inputEl.focus(); }, 30);
+      if (inputEl) {
+        inputEl.addEventListener('focus', () => {
+          setTimeout(() => inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 260);
+        });
+      }
 
       document.getElementById('btnClozeHintMeaning').onclick = () => {
         const hint = document.getElementById('clozeMeaningHint');
@@ -2382,9 +2526,11 @@
         </div>
 
         <div class="cloze-input-group">
-          <input type="text" id="listenInput" class="input cloze-input" placeholder="聽音拼出英文單字，或輸入 1 跳過..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-          <button class="btn btn-primary" id="btnListenSubmit">確認</button>
-          <button class="btn btn-yellow" id="btnListenSkip">跳過 (1)</button>
+          <input type="text" id="listenInput" class="input cloze-input" placeholder="聽音拼出完整英文單字（或輸入 1 跳過）" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+          <div class="cloze-btn-row">
+            <button class="btn btn-primary" id="btnListenSubmit">✅ 確認拼字</button>
+            <button class="btn btn-yellow" id="btnListenSkip">⏭️ 跳過 (1)</button>
+          </div>
         </div>
 
         <div class="feedback-box" id="listenFeedback"></div>
@@ -2399,9 +2545,14 @@
       const feedbackEl = document.getElementById('listenFeedback');
 
       setTimeout(() => {
-        speakText(item.word, 0.95);
+        speakText(item.word, state.stats.speechRate || 0.95);
         if (inputEl) inputEl.focus();
       }, 150);
+      if (inputEl) {
+        inputEl.addEventListener('focus', () => {
+          setTimeout(() => inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 260);
+        });
+      }
 
       document.getElementById('btnListenNormal').onclick = () => speakText(item.word, 0.95);
       document.getElementById('btnListenSlow').onclick = () => speakText(item.word, 0.65);
