@@ -377,8 +377,87 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         return readStreamToString(conn.getInputStream());
     }
 
+    private long getInstalledVersionCode() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                return pi.getLongVersionCode();
+            }
+            return pi.versionCode;
+        } catch (Exception e) {
+            return 1L;
+        }
+    }
+
+    private void downloadAndInstallApkInternal(String urlStr) {
+        String targetUrl = (urlStr == null || urlStr.trim().isEmpty()) ? DEFAULT_APK_URL : urlStr.trim();
+        runOnUiThread(() -> Toast.makeText(MainActivity.this, "📦 正在背景下載新版原生 APK，請稍候...", Toast.LENGTH_LONG).show());
+        executor.execute(() -> {
+            try {
+                File dir = getExternalCacheDir() != null ? getExternalCacheDir() : getCacheDir();
+                File apkFile = new File(dir, "CyberVocab-update.apk");
+                if (apkFile.exists()) apkFile.delete();
+
+                HttpURLConnection conn = (HttpURLConnection) new URL(targetUrl).openConnection();
+                conn.setInstanceFollowRedirects(true);
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(45000);
+                conn.setRequestProperty("User-Agent", "CyberVocab-Android-Updater");
+                int code = conn.getResponseCode();
+                if (code == HttpURLConnection.HTTP_MOVED_TEMP || code == HttpURLConnection.HTTP_MOVED_PERM || code == 307 || code == 308) {
+                    String loc = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    conn = (HttpURLConnection) new URL(loc).openConnection();
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(45000);
+                    code = conn.getResponseCode();
+                }
+                if (code != 200) throw new Exception("HTTP " + code);
+
+                try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(apkFile)) {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                    }
+                    out.flush();
+                }
+
+                Uri apkUri = FileProvider.getUriForFile(MainActivity.this, "com.cybervocab.app.fileprovider", apkFile);
+                Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+
+                runOnUiThread(() -> {
+                    Toast.makeText(MainActivity.this, "✅ 下載完成！請點擊「更新」原地覆蓋升級", Toast.LENGTH_SHORT).show();
+                    startActivity(installIntent);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "❌ APK 下載失敗：" + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
     private void checkOtaUpdate(boolean manualTrigger) {
         executor.execute(() -> {
+            // 1. Check Native APK Version (version.json) first
+            try {
+                String verJson = httpGetString(GITHUB_RAW_VERSION + "?t=" + System.currentTimeMillis());
+                JSONObject vo = new JSONObject(verJson);
+                long remoteCode = vo.optLong("versionCode", 0L);
+                String remoteName = vo.optString("versionName", "");
+                String apkUrl = vo.optString("apkUrl", DEFAULT_APK_URL);
+                if (remoteCode > getInstalledVersionCode()) {
+                    String safeVer = remoteName.replace("'", "");
+                    String safeUrl = apkUrl.replace("'", "");
+                    runOnUiThread(() -> webView.evaluateJavascript(
+                            "if (typeof window.__CYBER_APK_UPDATE__ === 'function') { window.__CYBER_APK_UPDATE__('" + safeVer + "', '" + safeUrl + "'); }",
+                            null
+                    ));
+                }
+            } catch (Exception ignored) {}
+
+            // 2. Check Web HTML OTA Hot-Update
             try {
                 String commitJson = httpGetString(GITHUB_COMMIT_API);
                 JSONObject obj = new JSONObject(commitJson);
@@ -592,6 +671,11 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
                 Toast.makeText(MainActivity.this, "⚡ 正在套用最新版本...", Toast.LENGTH_SHORT).show();
                 loadCurrentAppHtml();
             });
+        }
+
+        @JavascriptInterface
+        public void downloadAndInstallApk(String apkUrl) {
+            downloadAndInstallApkInternal(apkUrl);
         }
 
         @JavascriptInterface
