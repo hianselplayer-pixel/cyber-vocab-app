@@ -1169,41 +1169,7 @@
       transition: opacity 0.3s ease;
     }
     body.no-boss #bossBackdropCanvas,
-    body.no-boss #bossMiniHud,
-    body.no-boss #bossViewportFrame { display: none !important; }
-
-    /* Transparent Window Below Quiz Card Showing Imposing Boss Arena */
-    .boss-viewport-frame {
-      position: relative;
-      height: 220px;
-      margin-top: 8px;
-      border-radius: var(--radius-lg);
-      border: 1px dashed rgba(0, 243, 255, 0.22);
-      background: radial-gradient(circle at 50% 55%, rgba(0, 243, 255, 0.05), transparent 72%);
-      pointer-events: none;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      padding-bottom: 8px;
-    }
-    .boss-viewport-frame::before,
-    .boss-viewport-frame::after {
-      content: "";
-      position: absolute;
-      width: 14px;
-      height: 14px;
-      border-color: var(--neon-cyan);
-      border-style: solid;
-      opacity: 0.65;
-    }
-    .boss-viewport-frame::before {
-      top: 6px; left: 6px;
-      border-width: 2px 0 0 2px;
-    }
-    .boss-viewport-frame::after {
-      bottom: 6px; right: 6px;
-      border-width: 0 2px 2px 0;
-    }
+    body.no-boss #bossMiniHud { display: none !important; }
 
     /* Ultra-Slim Non-Intrusive Boss Bar */
     .boss-mini-hud {
@@ -1390,9 +1356,6 @@
         <!-- Pure Question Arena -->
         <div id="quizArena"></div>
       </div>
-
-      <!-- Clear Unobstructed Boss Viewport Frame Below Question -->
-      <div class="boss-viewport-frame" id="bossViewportFrame"></div>
     </section>
 
     <!-- ==================== TAB 2: 題庫與範圍編輯 (2合1 含批量匯入) ==================== -->
@@ -3770,9 +3733,16 @@
       ctx.stroke();
     }
 
+    const GEAR_BOSS_IDS = new Set([
+      'gear', 'chrono', 'pendulum', 'cog_titan', 'ratchet', 'crown_gear', 'sundial',
+      'twin_cog', 'pend_x', 'triad_saw', 'tri_vault', 'penta_lock', 'helix_core',
+      'gyro_01', 'sextant', 'monolith', 'astral_key', 'hyper_oct', 'aion_zero', 'blade_ring'
+    ]);
+
     function drawGeometryBoss(ctx, cx, cy, R, shapeId, color, secColor, t, hitFlash = 0, enraged = false) {
       const bossObj = BOSS_BY_ID[shapeId] || BOSS_TYPES[0];
       const bp = bossObj.bp || { core: shapeId, teeth: 14, sub: 4, pistons: 4, sides: 6, tick: 1, spd: 0.75 };
+      const isGearBoss = GEAR_BOSS_IDS.has(shapeId);
       const core = bp.core || shapeId;
       const spd = (bp.spd || 0.75) * (enraged ? 1.55 : 1.0);
       const tt = t * spd;
@@ -3780,18 +3750,18 @@
       const morph = 0.5 + 0.5 * Math.sin(t * (enraged ? 2.4 : 1.15));
       const plateExpand = 1 + morph * (enraged ? 0.16 : 0.09);
 
-      // Mechanical escapement step-tick + smooth motion
-      const tickAngle = bp.tick
+      // Mechanical escapement step-tick for gear bosses, smooth cyber glide for geometric bosses
+      const tickAngle = (isGearBoss && bp.tick)
         ? (Math.floor(tt * 2) + Math.pow(Math.min(1, (tt * 2) % 1), 3)) * ((Math.PI * 2) / Math.max(6, bp.teeth))
-        : tt * 0.45;
+        : tt * 0.42;
 
       ctx.save();
       ctx.translate(cx, cy);
       const strokeCol = hitFlash > 0.25 ? '#ffffff' : color;
       ctx.strokeStyle = strokeCol;
       ctx.fillStyle = strokeCol;
-      ctx.lineWidth = Math.max(1.8, R * 0.023);
-      ctx.shadowBlur = Math.min(38, R * 0.32);
+      ctx.lineWidth = Math.max(1.8, R * 0.021);
+      ctx.shadowBlur = Math.min(38, R * 0.30);
       ctx.shadowColor = strokeCol;
 
       // Dark silhouette glow core
@@ -3810,7 +3780,7 @@
         const wingCount = Math.max(3, Math.min(6, bp.sub || 4));
         ctx.globalAlpha = 0.72;
         ctx.strokeStyle = secColor;
-        const wingR = R * 1.16 * plateExpand;
+        const wingR = R * 1.14 * plateExpand;
         for (let i = 0; i < wingCount; i++) {
           const a0 = -tt * 0.55 + (i * Math.PI * 2) / wingCount;
           ctx.beginPath();
@@ -3820,38 +3790,77 @@
         ctx.strokeStyle = strokeCol;
       }
 
-      // Outer Interlocking Mechanical Gear Ring (clockwork ticks + breathing transform)
-      ctx.globalAlpha = 0.78;
-      drawGearRing(ctx, 0, 0, R * 1.06 * (1 + morph * 0.04), R * 0.94, bp.teeth || 14, tickAngle);
-      ctx.globalAlpha = 0.4;
-      ctx.beginPath();
-      ctx.arc(0, 0, R * 0.87, 0, Math.PI * 2);
-      ctx.stroke();
+      if (isGearBoss) {
+        // ---- CLOCKWORK GEAR BOSS OUTER FRAME ----
+        ctx.globalAlpha = 0.78;
+        drawGearRing(ctx, 0, 0, R * 1.05 * (1 + morph * 0.04), R * 0.93, bp.teeth || 14, tickAngle);
+        ctx.globalAlpha = 0.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 0.86, 0, Math.PI * 2);
+        ctx.stroke();
 
-      // Meshing Satellite Sub-Gears rotating in synchronized opposite ratio & shifting radially
-      const subCount = bp.sub || 0;
-      if (subCount > 0 && R >= 26) {
-        const subR = R * (0.19 + morph * 0.03);
-        const orbitR = R * (1.06 + morph * 0.12);
-        ctx.globalAlpha = 0.68;
+        const subCount = bp.sub || 0;
+        if (subCount > 0 && R >= 26) {
+          const subR = R * (0.18 + morph * 0.025);
+          const orbitR = R * (1.05 + morph * 0.10);
+          ctx.globalAlpha = 0.68;
+          ctx.strokeStyle = secColor;
+          for (let i = 0; i < subCount; i++) {
+            const a = -tt * 0.32 + (i * Math.PI * 2) / subCount;
+            const sx = Math.cos(a) * orbitR;
+            const sy = Math.sin(a) * orbitR;
+            drawGearRing(ctx, sx, sy, subR, subR * 0.74, 8, -tickAngle * 2.2 + i);
+            ctx.beginPath();
+            ctx.arc(sx, sy, subR * 0.28, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      } else {
+        // ---- PURE CYBERPUNK GEOMETRIC BOSS OUTER FRAME (DE-GEARED!) ----
+        ctx.globalAlpha = 0.78;
+        drawPolygon(ctx, 0, 0, R * 1.02 * (1 + morph * 0.05), Math.max(4, Math.min(12, bp.sides || 6)), tickAngle);
+        ctx.globalAlpha = 0.42;
         ctx.strokeStyle = secColor;
-        for (let i = 0; i < subCount; i++) {
-          const a = -tt * 0.32 + (i * Math.PI * 2) / subCount;
-          const sx = Math.cos(a) * orbitR;
-          const sy = Math.sin(a) * orbitR;
-          drawGearRing(ctx, sx, sy, subR, subR * 0.74, 8, -tickAngle * 2.2 + i);
-          ctx.beginPath();
-          ctx.arc(sx, sy, subR * 0.28, 0, Math.PI * 2);
-          ctx.stroke();
+        drawPolygon(ctx, 0, 0, R * 0.92, Math.max(4, Math.min(12, bp.sides || 6)), -tickAngle * 1.3 + Math.PI / (bp.sides || 6));
+
+        // Cyber HUD segmented tick ring
+        if (R >= 26) {
+          const segs = Math.max(8, Math.min(24, bp.teeth || 12));
+          ctx.globalAlpha = 0.55;
+          ctx.strokeStyle = strokeCol;
+          for (let i = 0; i < segs; i++) {
+            const a = tt * 0.25 + (i * Math.PI * 2) / segs;
+            const r1 = R * (i % 2 === 0 ? 0.87 : 0.91);
+            const r2 = R * 0.98;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+            ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+            ctx.stroke();
+          }
+
+          // Floating detached cyber prism satellites (no gears!)
+          const satCount = Math.min(6, bp.sub || 4);
+          const satOrbit = R * (1.06 + morph * 0.12);
+          ctx.globalAlpha = 0.76;
+          ctx.strokeStyle = secColor;
+          for (let i = 0; i < satCount; i++) {
+            const a = -tt * 0.42 + (i * Math.PI * 2) / satCount;
+            const sx = Math.cos(a) * satOrbit;
+            const sy = Math.sin(a) * satOrbit;
+            drawPolygon(ctx, sx, sy, R * 0.12, (i % 2 === 0 ? 3 : 4), tt * 1.8 + i);
+            ctx.beginPath();
+            ctx.arc(sx, sy, R * 0.028, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
 
-      // Reciprocating Mechanical Pistons / Energy Shutters
+      // Reciprocating Cyber Energy Nodes / Pistons
       const pCount = bp.pistons || 0;
       if (pCount > 0) {
-        ctx.globalAlpha = 0.66;
+        ctx.globalAlpha = 0.62;
         ctx.strokeStyle = secColor;
-        const ext = 0.50 + Math.sin(tt * 2.8) * 0.22;
+        const ext = 0.50 + Math.sin(tt * 2.8) * 0.20;
         for (let i = 0; i < pCount; i++) {
           const a = tickAngle * 0.5 + (i * Math.PI * 2) / pCount;
           ctx.beginPath();
@@ -3859,7 +3868,7 @@
           ctx.lineTo(Math.cos(a) * R * ext, Math.sin(a) * R * ext);
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(Math.cos(a) * R * ext, Math.sin(a) * R * ext, R * 0.036, 0, Math.PI * 2);
+          ctx.arc(Math.cos(a) * R * ext, Math.sin(a) * R * ext, R * 0.032, 0, Math.PI * 2);
           ctx.fill();
         }
       }
