@@ -34,6 +34,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.FileProvider;
 
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.FirebaseApp;
@@ -67,6 +68,8 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
     private static final String BASE_ORIGIN = "https://cybervocab.local/";
     private static final String GITHUB_COMMIT_API = "https://api.github.com/repos/hianselplayer-pixel/cyber-vocab-app/commits/main";
     private static final String GITHUB_RAW_HTML = "https://raw.githubusercontent.com/hianselplayer-pixel/cyber-vocab-app/main/index.html";
+    private static final String GITHUB_RAW_VERSION = "https://raw.githubusercontent.com/hianselplayer-pixel/cyber-vocab-app/main/version.json";
+    private static final String DEFAULT_APK_URL = "https://github.com/hianselplayer-pixel/cyber-vocab-app/releases/latest/download/CyberVocab.apk";
     private static final String PREFS_NAME = "cyber_vocab_ota_prefs";
     private static final String KEY_OTA_SHA = "last_ota_sha";
     private static final String LIVE_HTML_FILE = "live_index.html";

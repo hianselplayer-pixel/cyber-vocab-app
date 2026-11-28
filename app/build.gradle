@@ -11,15 +11,27 @@ android {
         applicationId "com.cybervocab.app"
         minSdk 26
         targetSdk 34
-        versionCode 5
-        versionName "3.0.1"
+        versionCode 6
+        versionName "3.1.0"
+    }
+
+    signingConfigs {
+        cyberFixed {
+            storeFile file('cybervocab.p12')
+            storeType 'PKCS12'
+            storePassword 'cybervocab'
+            keyAlias 'cybervocab'
+            keyPassword 'cybervocab'
+        }
     }
 
     buildTypes {
         debug {
+            signingConfig signingConfigs.cyberFixed
             minifyEnabled false
         }
         release {
+            signingConfig signingConfigs.cyberFixed
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
