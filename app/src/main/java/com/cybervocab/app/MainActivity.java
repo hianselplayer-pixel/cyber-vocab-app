@@ -5,6 +5,9 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -20,6 +23,7 @@ import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -32,6 +36,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.gms.tasks.Task;
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -50,6 +55,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -74,6 +80,7 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
 
     private FirebaseAuth firebaseAuth;
     private FirebaseFirestore firestore;
+    private String firebaseInitError = "";
 
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -105,9 +112,12 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         window.setNavigationBarColor(Color.parseColor("#070A18"));
 
         try {
+            FirebaseApp.initializeApp(this);
             firebaseAuth = FirebaseAuth.getInstance();
             firestore = FirebaseFirestore.getInstance();
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            firebaseInitError = e.getMessage() != null ? e.getMessage() : e.toString();
+        }
 
         tts = new TextToSpeech(this, this);
 
@@ -130,6 +140,21 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidNative");
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request != null ? request.getUrl() : null;
+                if (uri != null && ("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))) {
+                    String host = uri.getHost() != null ? uri.getHost() : "";
+                    if (!host.equals("cybervocab.local")) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                            return true;
+                        } catch (Exception ignored) {}
+                    }
+                }
+                return false;
+            }
+
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
@@ -435,16 +460,77 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         }
 
         @JavascriptInterface
+        public String getFirebaseInitError() {
+            return firebaseInitError != null ? firebaseInitError : "";
+        }
+
+        @JavascriptInterface
+        public String getAppSha1() {
+            try {
+                PackageInfo info;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    info = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+                    Signature[] sigs = info.signingInfo.getApkContentsSigners();
+                    if (sigs != null && sigs.length > 0) {
+                        MessageDigest md = MessageDigest.getInstance("SHA-1");
+                        byte[] digest = md.digest(sigs[0].toByteArray());
+                        StringBuilder sb = new StringBuilder();
+                        for (int i = 0; i < digest.length; i++) {
+                            if (i > 0) sb.append(":");
+                            sb.append(String.format("%02X", digest[i]));
+                        }
+                        return sb.toString();
+                    }
+                }
+            } catch (Exception ignored) {}
+            return "";
+        }
+
+        @JavascriptInterface
+        public void openExternalUrl(String url) {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "無法開啟連結", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
         public String getAuthUserJson() {
             if (firebaseAuth == null) return "";
             return serializeUser(firebaseAuth.getCurrentUser());
         }
 
         @JavascriptInterface
+        public void signInEmail(String email, String password, boolean createAccount) {
+            runOnUiThread(() -> {
+                if (firebaseAuth == null) {
+                    notifyCloudResultToWeb("error", "Firebase 尚未初始化：" + firebaseInitError);
+                    return;
+                }
+                Task<AuthResult> task = createAccount
+                        ? firebaseAuth.createUserWithEmailAndPassword(email, password)
+                        : firebaseAuth.signInWithEmailAndPassword(email, password);
+                task.addOnSuccessListener(authResult -> {
+                    Toast.makeText(MainActivity.this, "✅ 帳號登入成功！正在同步進度...", Toast.LENGTH_SHORT).show();
+                    pushAuthStateToWeb();
+                    pullCloudSaveNative();
+                }).addOnFailureListener(e -> {
+                    String msg = e.getMessage() != null ? e.getMessage() : "驗證失敗";
+                    Toast.makeText(MainActivity.this, "❌ " + msg, Toast.LENGTH_LONG).show();
+                    notifyCloudResultToWeb("error", msg);
+                });
+            });
+        }
+
+        @JavascriptInterface
         public void signInGoogle() {
             runOnUiThread(() -> {
                 if (firebaseAuth == null) {
-                    Toast.makeText(MainActivity.this, "Firebase 尚未初始化", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "Firebase 尚未初始化：" + firebaseInitError, Toast.LENGTH_LONG).show();
+                    notifyCloudResultToWeb("error", "Firebase 初始化失敗：" + firebaseInitError);
                     return;
                 }
                 OAuthProvider.Builder provider = OAuthProvider.newBuilder("google.com");
@@ -456,8 +542,9 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
                             pullCloudSaveNative();
                         })
                         .addOnFailureListener(e -> {
-                            Toast.makeText(MainActivity.this, "❌ Google 登入失敗：" + e.getMessage(), Toast.LENGTH_LONG).show();
-                            notifyCloudResultToWeb("error", "登入失敗：" + e.getMessage());
+                            String msg = e.getMessage() != null ? e.getMessage() : e.toString();
+                            Toast.makeText(MainActivity.this, "❌ Google 登入失敗：" + msg, Toast.LENGTH_LONG).show();
+                            notifyCloudResultToWeb("error", "Google 登入失敗：" + msg);
                         });
             });
         }
