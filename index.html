@@ -742,6 +742,14 @@
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
+    body.kbd-open .nav-bar {
+      display: none !important;
+    }
+
+    body.kbd-open .app-shell {
+      padding-bottom: 14px;
+    }
+
     .nav-inner {
       max-width: 960px;
       margin: 0 auto;
@@ -5935,10 +5943,31 @@
         showToast('🧹 戰績已重設');
       };
 
+      // Hide bottom nav bar while mobile soft keyboard is open so tabs never get pushed up
+      const kbdMaxH = { portrait: 0, landscape: 0 };
+      const getOrientKey = () => {
+        if (window.screen && window.screen.orientation && window.screen.orientation.type) {
+          return window.screen.orientation.type.startsWith('landscape') ? 'landscape' : 'portrait';
+        }
+        return (window.screen && window.screen.availWidth > window.screen.availHeight) ? 'landscape' : 'portrait';
+      };
+      const syncSoftKeyboardState = () => {
+        const key = getOrientKey();
+        const curH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        if (curH > (kbdMaxH[key] || 0)) kbdMaxH[key] = curH;
+        const shrunk = (kbdMaxH[key] - curH) > 120;
+        document.body.classList.toggle('kbd-open', shrunk);
+      };
+      syncSoftKeyboardState();
+      window.addEventListener('resize', syncSoftKeyboardState);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', syncSoftKeyboardState);
+
       // Register cleanup hook for hot reload
       window.__CYBER_VOCAB_CLEANUP__ = () => {
         window.removeEventListener('keydown', onKeyDown);
         window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+        window.removeEventListener('resize', syncSoftKeyboardState);
+        if (window.visualViewport) window.visualViewport.removeEventListener('resize', syncSoftKeyboardState);
         if (typeof bossCleanupFn === 'function') bossCleanupFn();
       };
     }
