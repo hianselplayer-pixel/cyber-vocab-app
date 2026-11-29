@@ -1638,10 +1638,90 @@
       flex-wrap: wrap;
     }
     .boss-pip {
-      width: 7px;
-      height: 7px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       display: inline-block;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .boss-pip:hover { transform: scale(1.3); }
+
+    /* BOSS Equipped Player Avatar with 6-Tier Rarity Borders */
+    .boss-avatar-frame {
+      position: relative;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #0a0f24;
+      flex-shrink: 0;
+      overflow: hidden;
+      vertical-align: middle;
+    }
+    .boss-avatar-frame canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+    .boss-avatar-frame.av-sm { width: 28px; height: 28px; }
+    .boss-avatar-frame.av-md { width: 34px; height: 34px; }
+    .boss-avatar-frame.av-lg { width: 42px; height: 42px; }
+
+    .boss-avatar-frame.tier-white {
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 0 8px rgba(203, 213, 225, 0.6);
+    }
+    .boss-avatar-frame.tier-blue {
+      border: 2.5px solid #38bdf8;
+      box-shadow: 0 0 11px rgba(56, 189, 248, 0.78), inset 0 0 7px rgba(56, 189, 248, 0.35);
+    }
+    .boss-avatar-frame.tier-purple {
+      border: 2.5px solid #c084fc;
+      box-shadow: 0 0 13px rgba(192, 132, 252, 0.85), inset 0 0 9px rgba(192, 132, 252, 0.4);
+    }
+    .boss-avatar-frame.tier-gold {
+      border: 2.5px solid #facc15;
+      box-shadow: 0 0 15px rgba(250, 204, 21, 0.92), inset 0 0 10px rgba(250, 204, 21, 0.45);
+    }
+    .boss-avatar-frame.tier-red {
+      border: 2.5px solid #ff2a5f;
+      box-shadow: 0 0 16px rgba(255, 42, 95, 0.95), inset 0 0 10px rgba(255, 94, 0, 0.5);
+      animation: avatarMythicPulse 2s ease-in-out infinite;
+    }
+    .boss-avatar-frame.tier-rainbow {
+      border: 2.5px solid transparent;
+      background:
+        linear-gradient(#0a0f24, #0a0f24) padding-box,
+        linear-gradient(120deg, #ff0080, #ffae00, #ffe600, #00ff9d, #00e5ff, #a855f7, #ff0080) border-box;
+      background-size: 100% 100%, 260% 260%;
+      animation: avatarRainbowFlow 2.6s linear infinite;
+      box-shadow: 0 0 14px rgba(0, 243, 255, 0.65), 0 0 14px rgba(255, 0, 200, 0.55);
+    }
+    @keyframes avatarMythicPulse {
+      0%, 100% { box-shadow: 0 0 12px rgba(255, 42, 95, 0.78), inset 0 0 8px rgba(255, 94, 0, 0.4); }
+      50% { box-shadow: 0 0 20px rgba(255, 42, 95, 1), inset 0 0 12px rgba(255, 150, 0, 0.65); }
+    }
+    @keyframes avatarRainbowFlow {
+      0% { background-position: 0 0, 0% 50%; }
+      100% { background-position: 0 0, 260% 50%; }
+    }
+    .boss-card.is-equipped {
+      outline: 2px solid var(--neon-green);
+      outline-offset: -1px;
+    }
+    .lb-avatar-fallback {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 0.78rem;
+      color: #fff;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink));
+      flex-shrink: 0;
     }
 
     /* World Leaderboard */
@@ -1749,8 +1829,10 @@
   <div class="app-shell">
     <!-- Top Ultra-Slim Cyber HUD -->
     <header class="cyber-header" style="padding: 6px 10px; margin-bottom: 8px; gap: 6px;">
-      <div class="brand-group" style="gap: 6px;">
-        <div class="brand-logo" style="width: 24px; height: 24px; font-size: 0.85rem; border-radius: 7px;">V+</div>
+      <div class="brand-group" style="gap: 7px;">
+        <div id="headerAvatarSlot" title="點擊前往 BOSS 圖鑑更換頭像" style="cursor:pointer; display:inline-flex; align-items:center;">
+          <div class="brand-logo" style="width: 24px; height: 24px; font-size: 0.85rem; border-radius: 7px;">V+</div>
+        </div>
         <h1 class="brand-title" style="font-size: 0.95rem;">單字特訓寶</h1>
       </div>
       <div class="hud-actions" style="gap: 5px;">
@@ -1947,6 +2029,7 @@
         </div>
 
         <div class="lb-rank-banner" id="lbMyBanner">
+          <div id="lbMyAvatarSlot" style="display:inline-flex; align-items:center; cursor:pointer;" title="點擊更換 BOSS 頭像"></div>
           <div style="min-width: 0; flex: 1;">
             <div style="font-size: 0.84rem; font-weight: 800; color: var(--text-main);" id="lbMySummary">載入排名中...</div>
             <div style="font-size: 0.74rem; color: var(--text-sub);" id="lbStatusNote">✨ 戰績自動同步上榜・名稱可至「⚙️ 設定」修改</div>
@@ -1979,7 +2062,7 @@
             <button class="btn btn-sm btn-ghost" data-rarity="rainbow">🌈彩虹</button>
           </div>
           <div style="font-size: 0.78rem; color: var(--text-sub);">
-            打對單字即攻擊背景幾何機關 BOSS（連勝微幅增攻）。機率：白 68%・藍 22%・紫 7.5%・金 2%・紅 0.48%・🌈彩虹 0.02%！限定回合內擊破即收錄，逃逸則不收錄。
+            打對單字即攻擊幾何 BOSS（最後 1 回合雙倍傷害！）。機率：白 68%・藍 22%・紫 7.5%・金 2%・紅 0.48%・🌈彩虹 0.02%。解鎖後可點「👤 設為頭像」裝備，點擊卡片上的彩色圓點可切換不同已解鎖稀有度邊框！
           </div>
           <div class="boss-codex-grid" id="bossCodexGrid"></div>
         </div>
@@ -5114,6 +5197,98 @@
       };
     }
 
+    function getValidEquippedAvatar() {
+      const av = state.stats.equippedAvatar;
+      if (!av || !av.bossId) return null;
+      const entry = state.stats.bossCodex && state.stats.bossCodex[av.bossId];
+      if (!entry || !(entry.count > 0)) return null;
+      const tierKey = (av.rarity && entry.rarities && entry.rarities[av.rarity] > 0)
+        ? av.rarity
+        : (entry.highest || 'white');
+      return { bossId: av.bossId, rarity: tierKey };
+    }
+
+    function paintBossAvatarCanvases(root = document) {
+      if (!root) return;
+      root.querySelectorAll('canvas.boss-av-cv').forEach(cv => {
+        const size = Number(cv.dataset.px || 64);
+        if (cv.width !== size || cv.height !== size) {
+          cv.width = size;
+          cv.height = size;
+        }
+        const ctx = cv.getContext('2d');
+        const shape = cv.dataset.shape;
+        const tierKey = cv.dataset.tier || 'white';
+        const tObj = RARITY_BY_KEY[tierKey] || BOSS_RARITIES[0];
+        const sec = tierKey === 'rainbow' ? '#ff00c8' : (tierKey === 'gold' ? '#ff9900' : (tierKey === 'red' ? '#ff9900' : '#00f3ff'));
+        ctx.clearRect(0, 0, size, size);
+        drawGeometryBoss(ctx, size / 2, size / 2, size * 0.36, shape, tObj.color, sec, 0.75, 0);
+      });
+    }
+
+    function buildAvatarHtml(av, sizeCls = 'av-md', fallbackText = 'V+') {
+      if (av && av.bossId) {
+        const px = sizeCls === 'av-sm' ? 56 : (sizeCls === 'av-lg' ? 84 : 68);
+        return `<span class="boss-avatar-frame ${sizeCls} tier-${escHtml(av.rarity || 'white')}"><canvas class="boss-av-cv" data-shape="${escHtml(av.bossId)}" data-tier="${escHtml(av.rarity || 'white')}" data-px="${px}"></canvas></span>`;
+      }
+      if (sizeCls === 'av-sm') {
+        return `<div class="brand-logo" style="width: 24px; height: 24px; font-size: 0.85rem; border-radius: 7px;">V+</div>`;
+      }
+      const dim = sizeCls === 'av-lg' ? 'width:42px; height:42px; font-size:0.95rem;' : 'width:34px; height:34px; font-size:0.78rem;';
+      return `<span class="lb-avatar-fallback" style="${dim}">${escHtml(fallbackText)}</span>`;
+    }
+
+    function updatePlayerAvatars() {
+      const av = getValidEquippedAvatar();
+      const hdrSlot = document.getElementById('headerAvatarSlot');
+      if (hdrSlot) {
+        hdrSlot.innerHTML = buildAvatarHtml(av, 'av-sm', 'V+');
+        if (av) {
+          const meta = BOSS_BY_ID[av.bossId];
+          const tier = RARITY_BY_KEY[av.rarity] || BOSS_RARITIES[0];
+          hdrSlot.title = `目前頭像：[${tier.label}] ${meta ? meta.name : av.bossId}（點擊前往圖鑑更換）`;
+        } else {
+          hdrSlot.title = '點擊前往 BOSS 圖鑑更換頭像';
+        }
+        paintBossAvatarCanvases(hdrSlot);
+      }
+      const lbMySlot = document.getElementById('lbMyAvatarSlot');
+      if (lbMySlot) {
+        const myName = getMyLeaderboardPayload().name || 'V+';
+        lbMySlot.innerHTML = buildAvatarHtml(av, 'av-lg', myName.slice(0, 2).toUpperCase());
+        paintBossAvatarCanvases(lbMySlot);
+      }
+    }
+
+    function equipBossAvatar(bossId, rarityKey) {
+      const entry = state.stats.bossCodex && state.stats.bossCodex[bossId];
+      if (!entry || !(entry.count > 0)) {
+        showToast('🔒 尚未解鎖此 BOSS，擊破後即可設為頭像！', 'warn');
+        return;
+      }
+      const targetRarity = (rarityKey && entry.rarities && entry.rarities[rarityKey] > 0)
+        ? rarityKey
+        : (entry.highest || 'white');
+      const cur = getValidEquippedAvatar();
+      if (cur && cur.bossId === bossId && cur.rarity === targetRarity) {
+        state.stats.equippedAvatar = null;
+        saveStats();
+        updatePlayerAvatars();
+        renderBossCodex(currentCodexFilter);
+        renderWorldLeaderboard();
+        showToast('↺ 已恢復預設 V+ 頭像');
+        return;
+      }
+      state.stats.equippedAvatar = { bossId, rarity: targetRarity };
+      saveStats();
+      updatePlayerAvatars();
+      renderBossCodex(currentCodexFilter);
+      renderWorldLeaderboard();
+      const meta = BOSS_BY_ID[bossId] || { name: bossId };
+      const tier = RARITY_BY_KEY[targetRarity] || BOSS_RARITIES[0];
+      showToast(`👤 已裝備 [${tier.label}] ${meta.name} 為玩家頭像！`, 'success');
+    }
+
     function renderBossCodex(filterKey = 'all') {
       currentCodexFilter = filterKey;
       const codex = state.stats.bossCodex || {};
@@ -5137,30 +5312,38 @@
         return;
       }
 
+      const eqAv = getValidEquippedAvatar();
+
       grid.innerHTML = list.map(b => {
         const entry = codex[b.id];
         const unlocked = !!(entry && entry.count > 0);
         const hi = unlocked ? (entry.highest || 'white') : '';
-        const tier = RARITY_BY_KEY[hi] || BOSS_RARITIES[0];
+        const isEquipped = !!(unlocked && eqAv && eqAv.bossId === b.id);
+        const displayRarity = isEquipped ? eqAv.rarity : hi;
+        const tier = RARITY_BY_KEY[displayRarity] || BOSS_RARITIES[0];
         const pipsHtml = unlocked
           ? BOSS_RARITIES.filter(r => entry.rarities && entry.rarities[r.key] > 0).map(r => {
               const bg = r.key === 'rainbow'
                 ? 'linear-gradient(135deg,#ff0080,#ffe600,#00ff9d,#00e5ff,#a855f7)'
                 : r.color;
-              return `<span class="boss-pip" style="background:${bg};" title="${r.fullLabel} x${entry.rarities[r.key]}"></span>`;
+              const selRing = (isEquipped && eqAv.rarity === r.key) ? 'outline:2px solid #fff; outline-offset:1px;' : '';
+              return `<span class="boss-pip act-equip-pip" data-boss="${b.id}" data-rarity="${r.key}" style="background:${bg}; ${selRing}" title="點擊裝備 ${r.fullLabel} 邊框 (已討伐 ${entry.rarities[r.key]} 次)"></span>`;
             }).join('')
           : '';
 
         return `
-          <div class="boss-card ${unlocked ? 'tier-' + hi : 'locked'}">
-            <canvas class="boss-mini-cv" width="60" height="60" data-shape="${b.id}" data-tier="${unlocked ? hi : 'locked'}"></canvas>
-            <div style="font-size:0.84rem; font-weight:800; color:${unlocked ? '#fff' : 'var(--text-muted)'};">
+          <div class="boss-card ${unlocked ? 'tier-' + displayRarity : 'locked'}${isEquipped ? ' is-equipped' : ''}">
+            <canvas class="boss-mini-cv" width="60" height="60" data-shape="${b.id}" data-tier="${unlocked ? displayRarity : 'locked'}"></canvas>
+            <div style="font-size:0.84rem; font-weight:800; color:${unlocked ? 'var(--text-main)' : 'var(--text-muted)'};">
               ${unlocked ? escHtml(b.name) : '???'}
             </div>
             ${unlocked
-              ? `<span class="rarity-tag rarity-${hi}">${tier.fullLabel}</span>
+              ? `<span class="rarity-tag rarity-${displayRarity}">${tier.fullLabel}</span>
                  <div class="boss-pips">${pipsHtml}</div>
-                 <div style="font-size:0.7rem; color:var(--text-sub); font-family:var(--font-mono);">討伐 ${entry.count} 次</div>`
+                 <div style="font-size:0.7rem; color:var(--text-sub); font-family:var(--font-mono);">討伐 ${entry.count} 次</div>
+                 <button class="btn btn-sm ${isEquipped ? 'btn-green' : 'btn-ghost'} act-equip-boss" data-boss="${b.id}" data-rarity="${displayRarity}" style="padding:2px 7px; font-size:0.72rem; margin-top:2px;">
+                   ${isEquipped ? '✅ 頭像中' : '👤 設為頭像'}
+                 </button>`
               : `<span style="font-size:0.72rem; color:var(--text-muted);">未收錄</span>`
             }
           </div>
@@ -5180,6 +5363,19 @@
           const sec = tierKey === 'rainbow' ? '#ff00c8' : (tierKey === 'gold' ? '#ff9900' : '#00f3ff');
           drawGeometryBoss(c, 30, 30, 22, shape, tObj.color, sec, 0.7, 0);
         }
+      });
+
+      grid.querySelectorAll('.act-equip-boss').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          equipBossAvatar(btn.dataset.boss, btn.dataset.rarity);
+        };
+      });
+      grid.querySelectorAll('.act-equip-pip').forEach(pip => {
+        pip.onclick = (e) => {
+          e.stopPropagation();
+          equipBossAvatar(pip.dataset.boss, pip.dataset.rarity);
+        };
       });
     }
 
@@ -5333,9 +5529,15 @@
           .sort((a, b) => (b.ts || 0) - (a.ts || 0))
           .slice(0, 500);
 
-        // Adopt newer device's activeBoss & quiz session
+        // Adopt newer device's activeBoss, equippedAvatar & quiz session
         if (cloudIsNewer && cs.activeBoss) {
           state.stats.activeBoss = cs.activeBoss;
+        }
+        if (cs.equippedAvatar && (cloudIsNewer || !state.stats.equippedAvatar)) {
+          state.stats.equippedAvatar = cs.equippedAvatar;
+        }
+        if (cs.leaderboardName && (cloudIsNewer || !state.stats.leaderboardName)) {
+          state.stats.leaderboardName = cs.leaderboardName;
         }
         if (cloudIsNewer && data.session && typeof data.session === 'object') {
           try { localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(data.session)); } catch (_) {}
@@ -5353,6 +5555,7 @@
         renderVocabManager();
         renderScopeManager();
         renderBossCodex(currentCodexFilter);
+        updatePlayerAvatars();
         updateBossMiniHud();
       } finally {
         isApplyingCloudMerge = false;
@@ -5485,15 +5688,20 @@
       }
 
       const medals = ['🥇', '🥈', '🥉'];
+      const myAv = getValidEquippedAvatar();
       listEl.innerHTML = entries.map((e, idx) => {
         const rank = idx + 1;
         const isMe = !!(e.isMe || (myUid && e.uid === myUid));
         const topCls = rank <= 3 ? ` top-${rank}` : '';
         const meCls = isMe ? ' is-me' : '';
         const rankDisplay = rank <= 3 ? medals[rank - 1] : `#${rank}`;
+        const rowAv = isMe ? myAv : (e.avatarBoss ? { bossId: e.avatarBoss, rarity: e.avatarRarity || 'white' } : null);
+        const fallbackInit = String(e.name || 'P').trim().slice(0, 2).toUpperCase();
+        const avHtml = buildAvatarHtml(rowAv, 'av-md', fallbackInit);
         return `
           <div class="lb-row${topCls}${meCls}">
             <div class="lb-rank-num">${rankDisplay}</div>
+            ${avHtml}
             <div class="lb-player">
               <div class="lb-player-name">${escHtml(e.name || '匿名玩家')}${isMe ? ' <span class="badge green" style="padding:0 5px; font-size:0.68rem;">你</span>' : ''}</div>
               <div class="lb-player-sub">LV.${e.level || 1}・👾${e.bossKills || 0}殺(${e.bossUnlocked || 0}/${BOSS_TYPES.length})・🔥${e.bestCombo || 0}連</div>
@@ -5502,6 +5710,8 @@
           </div>
         `;
       }).join('');
+      paintBossAvatarCanvases(listEl);
+      updatePlayerAvatars();
 
       if (noteEl && lbState.lastFetchedAt) {
         const tStr = new Date(lbState.lastFetchedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
@@ -6342,6 +6552,20 @@
         showToast('🧹 戰績已重設');
       };
 
+      // Quick jump to BOSS Codex to swap avatar
+      const openAvatarCodex = () => {
+        switchTab('stats');
+        const d = document.getElementById('bossCodexDetails');
+        if (d) {
+          d.open = true;
+          setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+        }
+      };
+      const hdrAvSlot = document.getElementById('headerAvatarSlot');
+      if (hdrAvSlot) hdrAvSlot.onclick = openAvatarCodex;
+      const lbMyAvSlot = document.getElementById('lbMyAvatarSlot');
+      if (lbMyAvSlot) lbMyAvSlot.onclick = openAvatarCodex;
+
       // World Leaderboard Controls
       document.querySelectorAll('#lbSortPills button').forEach(btn => {
         btn.onclick = () => fetchWorldLeaderboard(btn.dataset.sort, true);
@@ -6506,6 +6730,7 @@
       bossCleanupFn = initBossEngine();
       restoreQuizSession();
       renderBossCodex('all');
+      updatePlayerAvatars();
       initCloudSync();
       if (newlyMergedCount > 0) {
         showToast(`⚡ 題庫已累計新增 ${newlyMergedCount} 字（答題記錄完整保留）`, 'success');
