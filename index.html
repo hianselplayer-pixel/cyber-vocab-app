@@ -1869,7 +1869,7 @@
       <div class="hud-actions" style="gap: 5px;">
         <span class="hud-pill" id="hudLevel" style="padding: 2px 7px; font-size: 0.75rem;">LV.1 // 0 XP</span>
         <span class="hud-pill pink" id="hudCombo" style="padding: 2px 7px; font-size: 0.75rem;">🔥 0</span>
-        <span class="hud-pill green" id="hudShield" title="保勝卡（每打死 1 隻 BOSS 獲得 1 張）" style="padding: 2px 7px; font-size: 0.75rem;">🛡️ 0</span>
+        <span class="hud-pill green" id="hudShield" title="保勝卡（每打死 1 隻 BOSS 獲得 1 張，上限 3 張）" style="padding: 2px 7px; font-size: 0.75rem;">🛡️ 0/3</span>
       </div>
     </header>
 
@@ -3055,6 +3055,7 @@
           state.stats.deletedWords = state.stats.deletedWords || {};
           state.stats.answerHistory = Array.isArray(state.stats.answerHistory) ? state.stats.answerHistory : [];
           state.stats.bossCodex = state.stats.bossCodex || {};
+          state.stats.shieldCards = Math.max(0, Math.min(3, Math.floor(Number(state.stats.shieldCards) || 0)));
           if (typeof state.stats.bossEnabled !== 'boolean') state.stats.bossEnabled = true;
           if ((state.stats.uiScaleVer || 0) < 2) {
             state.stats.fontSize = '11.5';
@@ -3199,7 +3200,7 @@
       document.getElementById('hudLevel').textContent = `LV.${level} // ${xp} XP`;
       document.getElementById('hudCombo').textContent = `🔥 ${state.stats.combo || 0}`;
       const shieldEl = document.getElementById('hudShield');
-      if (shieldEl) shieldEl.textContent = `🛡️ ${state.stats.shieldCards || 0}`;
+      if (shieldEl) shieldEl.textContent = `🛡️ ${Math.min(3, state.stats.shieldCards || 0)}/3`;
       const soundBtn = document.getElementById('btnSoundToggle');
       if (soundBtn) soundBtn.textContent = state.stats.soundOn ? '🔊 音效開啟' : '🔇 已靜音';
       const accBtn = document.getElementById('btnAccentToggle');
@@ -4995,9 +4996,12 @@
         if (b.hp <= 0) {
           recordBossCapture(b.id, b.rarity);
           state.stats.xp = (state.stats.xp || 0) + tier.xp;
-          state.stats.shieldCards = (state.stats.shieldCards || 0) + 1;
-          triggerBossParticles(42, pColor, 6.8, '擊破! +🛡️');
-          showToast(`🏆 擊破並收錄 [${tier.label}] ${meta.name} (+${tier.xp} XP・🛡️保勝卡 +1)`, 'success');
+          const prevCards = Math.min(3, state.stats.shieldCards || 0);
+          const gotCard = prevCards < 3;
+          state.stats.shieldCards = Math.min(3, prevCards + 1);
+          triggerBossParticles(42, pColor, 6.8, gotCard ? '擊破! +🛡️' : '擊破!');
+          const cardNote = gotCard ? `・🛡️保勝卡 +1 (${state.stats.shieldCards}/3)` : '・🛡️保勝卡已滿 (3/3)';
+          showToast(`🏆 擊破並收錄 [${tier.label}] ${meta.name} (+${tier.xp} XP${cardNote})`, 'success');
           spawnNewBoss(b.id);
           return;
         }
@@ -5965,9 +5969,10 @@
         state.stats.totalCorrect = Math.max(state.stats.totalCorrect || 0, cs.totalCorrect || 0);
         if (cloudIsNewer && typeof cs.combo === 'number') state.stats.combo = cs.combo;
         if (typeof cs.shieldCards === 'number') {
-          state.stats.shieldCards = cloudIsNewer
+          const mergedCards = cloudIsNewer
             ? cs.shieldCards
             : Math.max(state.stats.shieldCards || 0, cs.shieldCards || 0);
+          state.stats.shieldCards = Math.max(0, Math.min(3, Math.floor(mergedCards)));
         }
 
         state.stats.mastered = Object.assign({}, cs.mastered || {}, state.stats.mastered || {});
