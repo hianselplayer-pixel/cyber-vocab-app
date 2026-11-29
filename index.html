@@ -1948,13 +1948,10 @@
 
         <div class="lb-rank-banner" id="lbMyBanner">
           <div style="min-width: 0; flex: 1;">
-            <div style="font-size: 0.84rem; font-weight: 800; color: var(--text-main);" id="lbMySummary">登入帳號後即可將戰績上傳至世界榜</div>
-            <div style="font-size: 0.74rem; color: var(--text-sub);" id="lbStatusNote">與全球玩家比拼 XP、BOSS 討伐數與最高連擊</div>
+            <div style="font-size: 0.84rem; font-weight: 800; color: var(--text-main);" id="lbMySummary">載入排名中...</div>
+            <div style="font-size: 0.74rem; color: var(--text-sub);" id="lbStatusNote">✨ 戰績自動同步上榜・名稱可至「⚙️ 設定」修改</div>
           </div>
-          <div class="field-row" style="gap: 5px;">
-            <input type="text" id="lbNicknameInput" class="input" maxlength="24" placeholder="排行榜暱稱" style="width: 112px; padding: 5px 8px; font-size: 0.82rem;" />
-            <button class="btn btn-sm btn-primary" id="btnLbSubmit">🚀 上傳戰績</button>
-          </div>
+          <button class="btn btn-sm btn-primary" id="btnLbGoLogin" style="display:none;">👤 前往登入</button>
         </div>
 
         <div class="field-row" id="lbSortPills" style="gap: 4px; margin-bottom: 8px;">
@@ -2060,6 +2057,16 @@
                 <div class="setting-row-desc" id="cloudSyncStatusText" style="color: var(--neon-cyan); margin-top: 2px;">☁️ 雲端同步已就緒</div>
               </div>
               <span class="badge green">已綁定</span>
+            </div>
+            <div class="setting-row" style="margin-bottom: 8px;">
+              <div style="flex: 1; min-width: 140px;">
+                <div class="setting-row-title">🏆 世界排行榜顯示名稱</div>
+                <div class="setting-row-desc">戰績自動同步上榜，可在此隨時修改暱稱</div>
+              </div>
+              <div class="field-row" style="gap: 5px;">
+                <input type="text" id="setLeaderboardName" class="input" maxlength="24" placeholder="輸入排行榜暱稱" style="width: 126px; padding: 5px 8px; font-size: 0.84rem;" />
+                <button class="btn btn-sm btn-primary" id="btnSaveLbName">💾 儲存</button>
+              </div>
             </div>
             <div class="field-row" style="justify-content: space-between;">
               <button class="btn btn-sm btn-green" id="btnCloudSyncNow">🔄 立即雙向同步</button>
@@ -2923,6 +2930,10 @@
       if (elAutoNext) elAutoNext.checked = !!state.stats.autoNextChoice;
       const elAutoTrans = document.getElementById('setAutoTranslate');
       if (elAutoTrans) elAutoTrans.checked = state.stats.autoTranslate !== false;
+      const elLbName = document.getElementById('setLeaderboardName');
+      if (elLbName) {
+        elLbName.value = state.stats.leaderboardName || (cloudState.user ? (cloudState.user.displayName || (cloudState.user.email ? cloudState.user.email.split('@')[0] : '')) : '');
+      }
     }
 
     function updateHud() {
@@ -4175,6 +4186,7 @@
         }
       }
       renderBossCodex(currentCodexFilter);
+      submitWorldLeaderboard(true, false);
       fetchWorldLeaderboard(lbState.sortField, false);
     }
 
@@ -5393,7 +5405,9 @@
       sortField: 'xp',
       entries: [],
       loading: false,
-      lastFetchedAt: 0
+      lastFetchedAt: 0,
+      lastSubmittedSig: '',
+      notifyNextSubmit: false
     };
 
     function getMyLeaderboardPayload() {
@@ -5404,8 +5418,7 @@
       const bossKills = Object.values(codex).reduce((s, e) => s + (e && e.count ? e.count : 0), 0);
       const bestCombo = Math.max(0, Math.round(state.stats.bestCombo || 0));
       const totalCorrect = Math.max(0, Math.round(state.stats.totalCorrect || 0));
-      const nickInput = document.getElementById('lbNicknameInput');
-      let name = (nickInput && nickInput.value.trim()) || state.stats.leaderboardName || '';
+      let name = state.stats.leaderboardName || '';
       if (!name && cloudState.user) {
         name = cloudState.user.displayName || (cloudState.user.email ? cloudState.user.email.split('@')[0] : '');
       }
@@ -5425,15 +5438,15 @@
       const rankBadge = document.getElementById('lbMyRankBadge');
       const sumEl = document.getElementById('lbMySummary');
       const noteEl = document.getElementById('lbStatusNote');
-      const nickEl = document.getElementById('lbNicknameInput');
+      const loginBtn = document.getElementById('btnLbGoLogin');
+      const setNickEl = document.getElementById('setLeaderboardName');
       if (!listEl) return;
 
       const myData = getMyLeaderboardPayload();
-      if (nickEl && !nickEl.value && state.stats.leaderboardName) {
-        nickEl.value = state.stats.leaderboardName;
-      } else if (nickEl && !nickEl.value && cloudState.user) {
-        nickEl.value = (cloudState.user.displayName || (cloudState.user.email ? cloudState.user.email.split('@')[0] : '')).slice(0, 24);
+      if (setNickEl && document.activeElement !== setNickEl) {
+        setNickEl.value = state.stats.leaderboardName || myData.name || '';
       }
+      if (loginBtn) loginBtn.style.display = (cloudState.user && cloudState.user.uid) ? 'none' : 'inline-flex';
 
       const myUid = cloudState.user && cloudState.user.uid ? cloudState.user.uid : '';
       const entries = lbState.entries || [];
@@ -5444,7 +5457,7 @@
           rankBadge.textContent = `世界第 ${myIdx + 1} 名`;
           rankBadge.className = 'badge green';
         } else if (cloudState.user) {
-          rankBadge.textContent = entries.length >= 50 ? '50 名外 / 待上傳' : '點擊上傳入榜';
+          rankBadge.textContent = entries.length >= 50 ? '50 名外' : '自動同步中';
           rankBadge.className = 'badge';
         } else {
           rankBadge.textContent = '未登入';
@@ -5453,11 +5466,11 @@
       }
       if (sumEl) {
         if (myIdx >= 0) {
-          sumEl.textContent = `🏅 您目前排名：第 ${myIdx + 1} 名（LV.${myData.level}・${myData.xp} XP・討伐 ${myData.bossKills}）`;
+          sumEl.textContent = `🏅 ${myData.name}：世界第 ${myIdx + 1} 名（LV.${myData.level}・${myData.xp} XP・討伐 ${myData.bossKills}）`;
         } else if (cloudState.user) {
-          sumEl.textContent = `準備入榜：LV.${myData.level}・${myData.xp} XP・討伐 ${myData.bossKills}（點右側上傳）`;
+          sumEl.textContent = `🏅 ${myData.name}：LV.${myData.level}・${myData.xp} XP・討伐 ${myData.bossKills}（自動同步中）`;
         } else {
-          sumEl.textContent = `目前戰績：LV.${myData.level}・${myData.xp} XP（登入帳號即可參與世界排名）`;
+          sumEl.textContent = `目前戰績：LV.${myData.level}・${myData.xp} XP（登入帳號即自動參與世界排名）`;
         }
       }
 
@@ -5467,7 +5480,7 @@
       }
 
       if (!entries.length) {
-        listEl.innerHTML = `<div class="empty-state" style="padding: 16px;">🌟 目前還沒有玩家上榜，點擊「🚀 上傳戰績」成為世界第 1 名！</div>`;
+        listEl.innerHTML = `<div class="empty-state" style="padding: 16px;">🌟 目前尚無上榜玩家，登入帳號後將自動同步成為世界第 1 名！</div>`;
         return;
       }
 
@@ -5492,7 +5505,7 @@
 
       if (noteEl && lbState.lastFetchedAt) {
         const tStr = new Date(lbState.lastFetchedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
-        noteEl.textContent = `顯示全球前 ${entries.length} 名・更新於 ${tStr}`;
+        noteEl.textContent = `✨ 自動上傳同步・全球前 ${entries.length} 名 (${tStr})・名稱至「設定」修改`;
       }
     }
 
@@ -5583,23 +5596,14 @@
       }
     }
 
-    function submitWorldLeaderboard(silent = false) {
-      const nickInput = document.getElementById('lbNicknameInput');
-      if (nickInput && nickInput.value.trim()) {
-        state.stats.leaderboardName = nickInput.value.trim().slice(0, 24);
-        localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify(state.stats));
-      }
-      if (!cloudState.user || !cloudState.user.uid) {
-        if (!silent) {
-          showToast('👤 請先在「設定 ➔ Google 帳號」登入，即可上傳戰績入榜！', 'warn');
-          switchTab('settings');
-          const d = document.getElementById('cloudAccountDetails');
-          if (d) d.open = true;
-        }
-        return;
-      }
-
+    function submitWorldLeaderboard(silent = true, force = false) {
+      if (!cloudState.user || !cloudState.user.uid) return;
       const d = getMyLeaderboardPayload();
+      const sig = JSON.stringify(d);
+      if (!force && sig === lbState.lastSubmittedSig) return;
+      lbState.lastSubmittedSig = sig;
+      lbState.notifyNextSubmit = !silent;
+
       if (IS_ANDROID_APP && window.AndroidNative && typeof window.AndroidNative.leaderboardSubmit === 'function') {
         window.AndroidNative.leaderboardSubmit(d.name, d.xp, d.level, d.bossKills, d.bossUnlocked, d.bestCombo, d.totalCorrect);
         return;
@@ -5615,15 +5619,15 @@
           totalCorrect: d.totalCorrect,
           updatedAt: Date.now()
         }).then(() => {
-          if (!silent) showToast('🏆 戰績已上傳至世界排行榜！', 'success');
-          fetchWorldLeaderboard(lbState.sortField, true);
+          if (!silent) showToast('🏆 排行榜暱稱已更新並同步！', 'success');
+          const statsSec = document.getElementById('tab-stats');
+          if (statsSec && statsSec.classList.contains('active')) {
+            fetchWorldLeaderboard(lbState.sortField, true);
+          }
         }).catch(err => {
-          if (!silent) showToast('❌ 上傳排名失敗：' + (err.message || err), 'error');
+          lbState.lastSubmittedSig = '';
+          if (!silent) showToast('❌ 同步排名失敗：' + (err.message || err), 'error');
         });
-        return;
-      }
-      if (!silent) {
-        showToast('📦 請更新至新版 v3.2.0 安全精簡 APK 後即可上傳世界排名！', 'warn');
       }
     }
 
@@ -5797,6 +5801,10 @@
           cloudState.user = null;
         }
         updateCloudUi(cloudState.user ? '☁️ 已綁定 Google 帳號' : '');
+        syncSettingsUi();
+        if (cloudState.user) {
+          submitWorldLeaderboard(true, false);
+        }
       };
       window.__CYBER_CLOUD_PULLED__ = (b64Payload, updatedAt) => {
         const raw = decodeBase64Utf8(b64Payload);
@@ -6339,9 +6347,29 @@
         btn.onclick = () => fetchWorldLeaderboard(btn.dataset.sort, true);
       });
       const btnLbRef = document.getElementById('btnLbRefresh');
-      if (btnLbRef) btnLbRef.onclick = () => fetchWorldLeaderboard(lbState.sortField, true);
-      const btnLbSub = document.getElementById('btnLbSubmit');
-      if (btnLbSub) btnLbSub.onclick = () => submitWorldLeaderboard(false);
+      if (btnLbRef) btnLbRef.onclick = () => {
+        submitWorldLeaderboard(true, true);
+        fetchWorldLeaderboard(lbState.sortField, true);
+      };
+      const btnLbGoLogin = document.getElementById('btnLbGoLogin');
+      if (btnLbGoLogin) btnLbGoLogin.onclick = () => {
+        switchTab('settings');
+        const d = document.getElementById('cloudAccountDetails');
+        if (d) d.open = true;
+      };
+      const btnSaveLbName = document.getElementById('btnSaveLbName');
+      if (btnSaveLbName) btnSaveLbName.onclick = () => {
+        const inp = document.getElementById('setLeaderboardName');
+        const val = (inp ? inp.value : '').trim().slice(0, 24);
+        if (!val) {
+          showToast('請輸入排行榜暱稱', 'warn');
+          return;
+        }
+        state.stats.leaderboardName = val;
+        saveStats();
+        submitWorldLeaderboard(false, true);
+        renderWorldLeaderboard();
+      };
 
       // Hide bottom nav bar while mobile soft keyboard is open so tabs never get pushed up
       const kbdMaxH = { portrait: 0, landscape: 0 };
@@ -6417,11 +6445,17 @@
       };
       window.__CYBER_LB_SUBMITTED__ = (ok, b64Msg) => {
         const msg = decodeBase64Utf8(b64Msg) || '';
+        const shouldNotify = lbState.notifyNextSubmit;
+        lbState.notifyNextSubmit = false;
         if (ok) {
-          showToast('🏆 ' + (msg || '已更新世界排行榜！'), 'success');
-          fetchWorldLeaderboard(lbState.sortField, true);
-        } else if (msg) {
-          showToast('⚠️ ' + msg, 'warn');
+          if (shouldNotify) showToast('🏆 暱稱已更新並自動同步至世界排行榜！', 'success');
+          const statsSec = document.getElementById('tab-stats');
+          if (statsSec && statsSec.classList.contains('active')) {
+            fetchWorldLeaderboard(lbState.sortField, true);
+          }
+        } else {
+          lbState.lastSubmittedSig = '';
+          if (shouldNotify && msg) showToast('⚠️ ' + msg, 'warn');
         }
       };
       window.__CYBER_LB_ERROR__ = (b64Msg) => {
