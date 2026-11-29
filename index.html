@@ -1925,8 +1925,9 @@
             <span class="rarity-tag rarity-white" id="bossRarityTag">白</span>
             <strong id="bossNameLabel" style="color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">幾何核心</strong>
           </div>
-          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; color:var(--text-sub);">
-            <span id="bossHpText">45/45</span>
+          <div style="display:flex; align-items:center; gap:5px; flex-shrink:0; color:var(--text-sub);">
+            <span id="bossHpText">150/150</span>
+            <span id="bossLockText" style="color:var(--neon-cyan); font-weight:800;" title="鎖血保護次數（致死時保留 1 HP）">🔒×1</span>
             <span id="bossTurnsText" title="剩餘回合（歸零會逃逸不收錄）">⏳6</span>
             <span id="bossAtkText" style="color:var(--neon-yellow);" title="目前連勝攻擊力">⚔️15</span>
           </div>
@@ -4780,12 +4781,12 @@
 
     // ==================== GEOMETRIC CLOCKWORK BOSS ENGINE & 68-BOSS CODEX ====================
     const BOSS_RARITIES = [
-      { key: 'white',   rank: 1, label: '白', fullLabel: '白・普通 (68%)',   weight: 68.00, color: '#e2e8f0', glow: 'rgba(226,232,240,0.5)',  hp: 150,  turns: 6,  xp: 25 },
-      { key: 'blue',    rank: 2, label: '藍', fullLabel: '藍・精良 (22%)',   weight: 22.00, color: '#38bdf8', glow: 'rgba(56,189,248,0.6)',   hp: 360,  turns: 9,  xp: 55 },
-      { key: 'purple',  rank: 3, label: '紫', fullLabel: '紫・史詩 (7.5%)',  weight: 7.50,  color: '#c084fc', glow: 'rgba(192,132,252,0.65)', hp: 720,  turns: 12, xp: 120 },
-      { key: 'gold',    rank: 4, label: '金', fullLabel: '金・傳說 (2%)',    weight: 2.00,  color: '#facc15', glow: 'rgba(250,204,21,0.72)',  hp: 1350, turns: 16, xp: 260 },
-      { key: 'red',     rank: 5, label: '紅', fullLabel: '紅・神話 (0.48%)', weight: 0.48,  color: '#ff2a5f', glow: 'rgba(255,42,95,0.78)',   hp: 2300, turns: 20, xp: 550 },
-      { key: 'rainbow', rank: 6, label: '🌈', fullLabel: '彩虹・幻世 (0.02%)', weight: 0.02, color: '#00f3ff', glow: 'rgba(255,0,200,0.85)',  hp: 4200, turns: 26, xp: 1500 }
+      { key: 'white',   rank: 1, label: '白', fullLabel: '白・普通 (68%)',   weight: 68.00, color: '#e2e8f0', glow: 'rgba(226,232,240,0.5)',  hp: 150,  turns: 6,  locks: 1, xp: 25 },
+      { key: 'blue',    rank: 2, label: '藍', fullLabel: '藍・精良 (22%)',   weight: 22.00, color: '#38bdf8', glow: 'rgba(56,189,248,0.6)',   hp: 360,  turns: 9,  locks: 2, xp: 55 },
+      { key: 'purple',  rank: 3, label: '紫', fullLabel: '紫・史詩 (7.5%)',  weight: 7.50,  color: '#c084fc', glow: 'rgba(192,132,252,0.65)', hp: 720,  turns: 12, locks: 3, xp: 120 },
+      { key: 'gold',    rank: 4, label: '金', fullLabel: '金・傳說 (2%)',    weight: 2.00,  color: '#facc15', glow: 'rgba(250,204,21,0.72)',  hp: 1350, turns: 16, locks: 4, xp: 260 },
+      { key: 'red',     rank: 5, label: '紅', fullLabel: '紅・神話 (0.48%)', weight: 0.48,  color: '#ff2a5f', glow: 'rgba(255,42,95,0.78)',   hp: 2300, turns: 20, locks: 5, xp: 550 },
+      { key: 'rainbow', rank: 6, label: '🌈', fullLabel: '彩虹・幻世 (0.02%)', weight: 0.02, color: '#00f3ff', glow: 'rgba(255,0,200,0.85)',  hp: 4200, turns: 26, locks: 6, xp: 1500 }
     ];
     const RARITY_BY_KEY = Object.fromEntries(BOSS_RARITIES.map(r => [r.key, r]));
 
@@ -4900,7 +4901,9 @@
         hp: tier.hp,
         maxHp: tier.hp,
         turnsLeft: tier.turns,
-        maxTurns: tier.turns
+        maxTurns: tier.turns,
+        locksLeft: tier.locks || 1,
+        maxLocks: tier.locks || 1
       };
       updateBossMiniHud();
     }
@@ -4961,6 +4964,16 @@
       if (nameEl) nameEl.textContent = meta.name;
       const hpEl = document.getElementById('bossHpText');
       if (hpEl) hpEl.textContent = `${Math.max(0, b.hp)}/${b.maxHp}`;
+      const locksLeft = typeof b.locksLeft === 'number' ? b.locksLeft : (tier.locks || 1);
+      const lockEl = document.getElementById('bossLockText');
+      if (lockEl) {
+        if (locksLeft > 0) {
+          lockEl.style.display = 'inline';
+          lockEl.textContent = `🔒×${locksLeft}`;
+        } else {
+          lockEl.style.display = 'none';
+        }
+      }
       const turnEl = document.getElementById('bossTurnsText');
       if (turnEl) {
         turnEl.textContent = isFinalTurn ? '⏳1 🔥×2' : `⏳${b.turnsLeft}`;
@@ -5008,16 +5021,36 @@
 
       b.turnsLeft = Math.max(0, (b.turnsLeft || 1) - 1);
 
+      if (typeof b.locksLeft !== 'number') {
+        b.locksLeft = tier.locks || 1;
+        b.maxLocks = tier.locks || 1;
+      }
+
       if (isCorrect) {
         const dmg = calcBossAttack(state.stats.combo || 1) * (isFinalTurn ? 2 : 1);
-        b.hp = Math.max(0, b.hp - dmg);
+        const wouldKill = (b.hp - dmg) <= 0;
+        let lockedThisHit = false;
+        if (wouldKill && b.locksLeft > 0) {
+          b.hp = 1;
+          b.locksLeft -= 1;
+          lockedThisHit = true;
+        } else {
+          b.hp = Math.max(0, b.hp - dmg);
+        }
         bossFx.hitFlash = 1;
         bossFx.shake = isFinalTurn ? 18 : 12;
         bossFx.knockY = isFinalTurn ? 24 : 18;
         bossFx.beamLife = 1;
         const pColor = tier.key === 'rainbow' ? `hsl(${(Date.now() / 8) % 360}, 100%, 65%)` : tier.color;
         bossFx.beamColor = pColor;
-        triggerBossParticles(isFinalTurn ? 28 : 18, pColor, isFinalTurn ? 4.8 : 3.6, isFinalTurn ? `-${dmg} ×2!` : `-${dmg}`);
+        const floatText = lockedThisHit
+          ? `🔒 鎖血 1HP!`
+          : (isFinalTurn ? `-${dmg} ×2!` : `-${dmg}`);
+        triggerBossParticles(lockedThisHit ? 26 : (isFinalTurn ? 28 : 18), lockedThisHit ? '#00f3ff' : pColor, isFinalTurn ? 4.8 : 3.6, floatText);
+        if (lockedThisHit) {
+          const leftMsg = b.locksLeft > 0 ? `剩餘鎖血 ${b.locksLeft} 次` : '鎖血已破，下一擊即可擊殺！';
+          showToast(`🔒 [${tier.label}] ${meta.name} 觸發鎖血保留 1 HP（${leftMsg}）`, 'warn');
+        }
 
         if (b.hp <= 0) {
           recordBossCapture(b.id, b.rarity);
