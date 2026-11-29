@@ -3055,7 +3055,16 @@
           state.stats.deletedWords = state.stats.deletedWords || {};
           state.stats.answerHistory = Array.isArray(state.stats.answerHistory) ? state.stats.answerHistory : [];
           state.stats.bossCodex = state.stats.bossCodex || {};
-          state.stats.shieldCards = Math.max(0, Math.min(3, Math.floor(Number(state.stats.shieldCards) || 0)));
+          const rawCards = Math.floor(Number(state.stats.shieldCards) || 0);
+          if (rawCards > 3) {
+            const excess = rawCards - 3;
+            state.stats.shieldCards = 3;
+            state.stats.combo = (state.stats.combo || 0) + excess;
+            state.stats.bestCombo = Math.max(state.stats.bestCombo || 0, state.stats.combo);
+            try { localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify(state.stats)); } catch (_) {}
+          } else {
+            state.stats.shieldCards = Math.max(0, rawCards);
+          }
           if (typeof state.stats.bossEnabled !== 'boolean') state.stats.bossEnabled = true;
           if ((state.stats.uiScaleVer || 0) < 2) {
             state.stats.fontSize = '11.5';
@@ -3408,6 +3417,22 @@
         }
       } catch (_) {}
       rebuildQuizDeck(true);
+    }
+
+    function absorbExcessShieldCards(showNotice = false) {
+      const cur = Math.floor(Number(state.stats.shieldCards) || 0);
+      if (cur > 3) {
+        const excess = cur - 3;
+        state.stats.shieldCards = 3;
+        state.stats.combo = (state.stats.combo || 0) + excess;
+        state.stats.bestCombo = Math.max(state.stats.bestCombo || 0, state.stats.combo);
+        if (showNotice) {
+          showToast(`🛡️ 保勝卡已滿 3 張，自動吞併多餘 ${excess} 張轉為 🔥 +${excess} 連勝！`, 'success');
+        }
+        return excess;
+      }
+      state.stats.shieldCards = Math.max(0, cur);
+      return 0;
     }
 
     function clearPendingShield() {
@@ -4755,12 +4780,12 @@
 
     // ==================== GEOMETRIC CLOCKWORK BOSS ENGINE & 68-BOSS CODEX ====================
     const BOSS_RARITIES = [
-      { key: 'white',   rank: 1, label: '白', fullLabel: '白・普通 (68%)',   weight: 68.00, color: '#e2e8f0', glow: 'rgba(226,232,240,0.5)',  hp: 90,   turns: 6,  xp: 25 },
-      { key: 'blue',    rank: 2, label: '藍', fullLabel: '藍・精良 (22%)',   weight: 22.00, color: '#38bdf8', glow: 'rgba(56,189,248,0.6)',   hp: 180,  turns: 9,  xp: 55 },
-      { key: 'purple',  rank: 3, label: '紫', fullLabel: '紫・史詩 (7.5%)',  weight: 7.50,  color: '#c084fc', glow: 'rgba(192,132,252,0.65)', hp: 320,  turns: 12, xp: 120 },
-      { key: 'gold',    rank: 4, label: '金', fullLabel: '金・傳說 (2%)',    weight: 2.00,  color: '#facc15', glow: 'rgba(250,204,21,0.72)',  hp: 560,  turns: 16, xp: 260 },
-      { key: 'red',     rank: 5, label: '紅', fullLabel: '紅・神話 (0.48%)', weight: 0.48,  color: '#ff2a5f', glow: 'rgba(255,42,95,0.78)',   hp: 920,  turns: 20, xp: 550 },
-      { key: 'rainbow', rank: 6, label: '🌈', fullLabel: '彩虹・幻世 (0.02%)', weight: 0.02, color: '#00f3ff', glow: 'rgba(255,0,200,0.85)',  hp: 1600, turns: 26, xp: 1500 }
+      { key: 'white',   rank: 1, label: '白', fullLabel: '白・普通 (68%)',   weight: 68.00, color: '#e2e8f0', glow: 'rgba(226,232,240,0.5)',  hp: 150,  turns: 6,  xp: 25 },
+      { key: 'blue',    rank: 2, label: '藍', fullLabel: '藍・精良 (22%)',   weight: 22.00, color: '#38bdf8', glow: 'rgba(56,189,248,0.6)',   hp: 360,  turns: 9,  xp: 55 },
+      { key: 'purple',  rank: 3, label: '紫', fullLabel: '紫・史詩 (7.5%)',  weight: 7.50,  color: '#c084fc', glow: 'rgba(192,132,252,0.65)', hp: 720,  turns: 12, xp: 120 },
+      { key: 'gold',    rank: 4, label: '金', fullLabel: '金・傳說 (2%)',    weight: 2.00,  color: '#facc15', glow: 'rgba(250,204,21,0.72)',  hp: 1350, turns: 16, xp: 260 },
+      { key: 'red',     rank: 5, label: '紅', fullLabel: '紅・神話 (0.48%)', weight: 0.48,  color: '#ff2a5f', glow: 'rgba(255,42,95,0.78)',   hp: 2300, turns: 20, xp: 550 },
+      { key: 'rainbow', rank: 6, label: '🌈', fullLabel: '彩虹・幻世 (0.02%)', weight: 0.02, color: '#00f3ff', glow: 'rgba(255,0,200,0.85)',  hp: 4200, turns: 26, xp: 1500 }
     ];
     const RARITY_BY_KEY = Object.fromEntries(BOSS_RARITIES.map(r => [r.key, r]));
 
@@ -4883,7 +4908,8 @@
     // Lowered combo bonus: +10% per streak (still rewards streaks without trivializing rare bosses)
     function calcBossAttack(combo) {
       const c = Math.max(1, combo || 1);
-      return Math.round(15 * (1 + (c - 1) * 0.10));
+      const streak = c - 1;
+      return Math.round(15 * (1 + streak * 0.22 + Math.pow(streak, 1.25) * 0.03));
     }
 
     function triggerBossParticles(count, color, speed = 4, dmgText = '') {
@@ -4996,11 +5022,12 @@
         if (b.hp <= 0) {
           recordBossCapture(b.id, b.rarity);
           state.stats.xp = (state.stats.xp || 0) + tier.xp;
-          const prevCards = Math.min(3, state.stats.shieldCards || 0);
-          const gotCard = prevCards < 3;
-          state.stats.shieldCards = Math.min(3, prevCards + 1);
-          triggerBossParticles(42, pColor, 6.8, gotCard ? '擊破! +🛡️' : '擊破!');
-          const cardNote = gotCard ? `・🛡️保勝卡 +1 (${state.stats.shieldCards}/3)` : '・🛡️保勝卡已滿 (3/3)';
+          state.stats.shieldCards = (state.stats.shieldCards || 0) + 1;
+          const overflow = absorbExcessShieldCards(false);
+          triggerBossParticles(42, pColor, 6.8, overflow > 0 ? `擊破! 🔥+${overflow}連勝` : '擊破! +🛡️');
+          const cardNote = overflow > 0
+            ? `・🛡️滿卡自動轉為 🔥+${overflow} 連勝`
+            : `・🛡️保勝卡 +1 (${state.stats.shieldCards}/3)`;
           showToast(`🏆 擊破並收錄 [${tier.label}] ${meta.name} (+${tier.xp} XP${cardNote})`, 'success');
           spawnNewBoss(b.id);
           return;
@@ -5969,10 +5996,10 @@
         state.stats.totalCorrect = Math.max(state.stats.totalCorrect || 0, cs.totalCorrect || 0);
         if (cloudIsNewer && typeof cs.combo === 'number') state.stats.combo = cs.combo;
         if (typeof cs.shieldCards === 'number') {
-          const mergedCards = cloudIsNewer
+          state.stats.shieldCards = cloudIsNewer
             ? cs.shieldCards
             : Math.max(state.stats.shieldCards || 0, cs.shieldCards || 0);
-          state.stats.shieldCards = Math.max(0, Math.min(3, Math.floor(mergedCards)));
+          absorbExcessShieldCards(true);
         }
 
         state.stats.mastered = Object.assign({}, cs.mastered || {}, state.stats.mastered || {});
