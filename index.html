@@ -1680,6 +1680,16 @@
               <input type="checkbox" id="setAutoNextChoice" /> 自動下一題
             </label>
           </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title">英文例句自動機翻繁體中文</div>
+              <div class="setting-row-desc">連網時自動翻譯例句並快取至本機離線重複使用</div>
+            </div>
+            <label class="toggle-label">
+              <input type="checkbox" id="setAutoTranslate" checked /> 自動機翻例句
+            </label>
+          </div>
         </div>
       </details>
 
@@ -1975,6 +1985,7 @@
     const STORAGE_KEY_VOCAB = 'cyber_vocab_db_v2';
     const STORAGE_KEY_STATS = 'cyber_vocab_stats_v2';
     const STORAGE_KEY_SESSION = 'cyber_vocab_session_v2';
+    const STORAGE_KEY_TRANS = 'cyber_vocab_trans_cache_v1';
 
     const state = {
       vocab: [],
@@ -2001,7 +2012,8 @@
         speechRate: 0.95,
         autoSpeak: true,
         clozeAutoHint: false,
-        autoNextChoice: false
+        autoNextChoice: false,
+        autoTranslate: true
       },
       quiz: {
         mode: 'cloze',   // cloze | choice | flashcard | listen
@@ -2099,6 +2111,87 @@
         utter.rate = actualRate;
         window.speechSynthesis.speak(utter);
       } catch (_) {}
+    }
+
+    // ==================== MACHINE TRANSLATION (EN -> ZH-TW WITH OFFLINE CACHE) ====================
+    let transCache = {};
+    try {
+      transCache = JSON.parse(localStorage.getItem(STORAGE_KEY_TRANS) || '{}') || {};
+    } catch (_) {
+      transCache = {};
+    }
+
+    function saveTransCache() {
+      try { localStorage.setItem(STORAGE_KEY_TRANS, JSON.stringify(transCache)); } catch (_) {}
+    }
+
+    async function fetchTranslateEnToZh(sentence) {
+      const clean = String(sentence || '').trim();
+      if (!clean) return '';
+      if (transCache[clean]) return transCache[clean];
+      if (!navigator.onLine) return '';
+
+      // Primary: Google Translate free GTX endpoint
+      try {
+        const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-TW&dt=t&q=' + encodeURIComponent(clean);
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && Array.isArray(data[0])) {
+            const zh = data[0].map(seg => (Array.isArray(seg) ? seg[0] : '')).join('').trim();
+            if (zh) {
+              transCache[clean] = zh;
+              saveTransCache();
+              return zh;
+            }
+          }
+        }
+      } catch (_) {}
+
+      // Fallback: MyMemory free translation API
+      try {
+        const url2 = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(clean) + '&langpair=en|zh-TW';
+        const res2 = await fetch(url2);
+        if (res2.ok) {
+          const data2 = await res2.json();
+          const zh2 = data2 && data2.responseData && String(data2.responseData.translatedText || '').trim();
+          if (zh2 && zh2.toLowerCase() !== clean.toLowerCase()) {
+            transCache[clean] = zh2;
+            saveTransCache();
+            return zh2;
+          }
+        }
+      } catch (_) {}
+
+      return '';
+    }
+
+    function attachSentenceTranslation(sentence, targetEl) {
+      if (!targetEl || state.stats.autoTranslate === false) {
+        if (targetEl) targetEl.style.display = 'none';
+        return;
+      }
+      const clean = String(sentence || '').trim();
+      if (!clean) return;
+      if (transCache[clean]) {
+        targetEl.textContent = '🌐 ' + transCache[clean];
+        targetEl.style.display = 'block';
+        return;
+      }
+      if (!navigator.onLine) {
+        targetEl.style.display = 'none';
+        return;
+      }
+      targetEl.textContent = '🌐 例句翻譯中...';
+      targetEl.style.display = 'block';
+      fetchTranslateEnToZh(clean).then(zh => {
+        if (!targetEl.isConnected) return;
+        if (zh) {
+          targetEl.textContent = '🌐 ' + zh;
+        } else {
+          targetEl.style.display = 'none';
+        }
+      });
     }
 
     // ==================== UTILITIES ====================
@@ -2326,6 +2419,8 @@
       if (elHint) elHint.checked = !!state.stats.clozeAutoHint;
       const elAutoNext = document.getElementById('setAutoNextChoice');
       if (elAutoNext) elAutoNext.checked = !!state.stats.autoNextChoice;
+      const elAutoTrans = document.getElementById('setAutoTranslate');
+      if (elAutoTrans) elAutoTrans.checked = state.stats.autoTranslate !== false;
     }
 
     function updateHud() {
@@ -2355,8 +2450,15 @@
 
       if (tabName === 'quiz') {
         populateCategoryDropdowns();
-        if (!state.quiz.deck.length) rebuildQuizDeck(true);
-        renderQuizArena();
+        const arena = document.getElementById('quizArena');
+        if (!state.quiz.deck.length) {
+          rebuildQuizDeck(true);
+        } else if (!arena || !arena.innerHTML.trim()) {
+          renderQuizArena();
+        } else {
+          updateQuizControlsSummary();
+          updateBossMiniHud();
+        }
       } else if (tabName === 'manage') {
         populateCategoryDropdowns();
         renderVocabManager();
@@ -2658,6 +2760,12 @@
 
       function revealClozeResult(kind) {
         state.quiz.answered = true;
+        if (inputEl) {
+          inputEl.readOnly = true;
+          inputEl.disabled = true;
+          inputEl.blur();
+          inputEl.style.display = 'none';
+        }
         sentBox.innerHTML = highlightWordInSentence(item.sentence, item.word);
         if (actionRow) {
           actionRow.innerHTML = `
@@ -2675,7 +2783,9 @@
             </div>
             <button class="btn btn-sm btn-ghost" id="btnSpeakFullSent" style="padding:2px 7px;">🔊 念例句</button>
           </div>
+          <div id="clozeSentZh" style="display:none; margin-top: 5px; font-size: 0.85rem; color: var(--text-sub); line-height: 1.45;"></div>
         `;
+        attachSentenceTranslation(item.sentence, document.getElementById('clozeSentZh'));
         document.getElementById('btnSpeakFullSent').onclick = () => speakText(item.sentence);
         if (state.stats.autoSpeak !== false) speakText(item.word);
       }
@@ -2782,11 +2892,22 @@
           if (state.quiz.answered) return;
           state.quiz.answered = true;
           const chosen = btn.dataset.word;
+          const chosenIdx = Number(btn.dataset.idx);
+          const chosenOpt = options[chosenIdx];
           const target = item.word.toLowerCase();
           const isCorrect = chosen === target;
 
           optBtns.forEach(b => {
             b.disabled = true;
+            const o = options[Number(b.dataset.idx)];
+            if (o) {
+              const labelSpan = b.querySelector('span:last-child');
+              if (labelSpan) {
+                labelSpan.innerHTML = reverse
+                  ? `${escHtml(o.word)} <span style="color:var(--neon-yellow); font-size:0.84rem; margin-left:4px;">${escHtml(o.meaning)}</span>`
+                  : `${escHtml(o.meaning)} <span style="color:var(--neon-cyan); font-family:var(--font-mono); font-size:0.84rem; margin-left:4px;">(${escHtml(o.word)})</span>`;
+              }
+            }
             if (b.dataset.word === target) b.classList.add('is-correct');
           });
           if (!isCorrect) btn.classList.add('is-wrong');
@@ -2796,14 +2917,22 @@
 
           if (navRow) navRow.style.display = 'grid';
           feedbackEl.className = 'feedback-box show ' + (isCorrect ? 'correct' : 'wrong');
+          const wrongDetailHtml = (!isCorrect && chosenOpt)
+            ? `<div style="font-size: 0.84rem; color: #ff9db5; margin-bottom: 4px;">
+                 👉 你選的「${escHtml(reverse ? chosenOpt.word : chosenOpt.meaning)}」其實是：<strong>${escHtml(reverse ? chosenOpt.meaning : chosenOpt.word)}</strong>
+               </div>`
+            : '';
           feedbackEl.innerHTML = `
             <div style="font-weight: 800; margin-bottom: 4px; color: ${isCorrect ? 'var(--neon-green)' : '#ff7a9b'};">
-              ${isCorrect ? '✅ 正確' : '❌ ' + escHtml(item.word) + ' — ' + escHtml(item.meaning)}
+              ${isCorrect ? '✅ 正確：' + escHtml(item.word) + ' — ' + escHtml(item.meaning) : '❌ 正解：' + escHtml(item.word) + ' — ' + escHtml(item.meaning)}
             </div>
+            ${wrongDetailHtml}
             <div style="font-size: 0.88rem; color: var(--text-main); line-height: 1.5;">
               ${highlightWordInSentence(item.sentence, item.word)}
             </div>
+            <div id="mcSentZh" style="display:none; margin-top: 4px; font-size: 0.84rem; color: var(--text-sub); line-height: 1.45;"></div>
           `;
+          attachSentenceTranslation(item.sentence, document.getElementById('mcSentZh'));
 
           if (isCorrect && state.quiz.autoNextChoice) {
             setTimeout(() => {
@@ -2849,7 +2978,10 @@
               </div>
               <div>
                 <div class="fc-meaning">${escHtml(item.meaning)}</div>
-                <div class="fc-sentence">${highlightWordInSentence(item.sentence, item.word)}</div>
+                <div class="fc-sentence">
+                  <div>${highlightWordInSentence(item.sentence, item.word)}</div>
+                  <div id="fcSentZh" style="display:none; margin-top: 5px; font-size: 0.84rem; color: var(--text-sub);"></div>
+                </div>
               </div>
               <div class="field-row fc-no-flip">
                 <button class="btn btn-sm btn-green" id="btnFcMaster">✅ 已記住 (+XP)</button>
@@ -2871,7 +3003,13 @@
         state.quiz.cardFlipped = !state.quiz.cardFlipped;
         inner.classList.toggle('is-flipped', state.quiz.cardFlipped);
         playSfx('flip');
+        if (state.quiz.cardFlipped) {
+          attachSentenceTranslation(item.sentence, document.getElementById('fcSentZh'));
+        }
       };
+      if (state.quiz.cardFlipped) {
+        attachSentenceTranslation(item.sentence, document.getElementById('fcSentZh'));
+      }
 
       inner.onclick = (e) => {
         if (e.target.closest('.fc-no-flip')) return;
@@ -2911,6 +3049,14 @@
 
     // --- MODE 4 (Bonus): Listening & Spelling (Clean Question Focus) ---
     function renderListenMode(arena, item) {
+      const isStar = !!state.stats.starred[item.word.toLowerCase()];
+      const toolsBar = document.getElementById('quizQuickTools');
+      if (toolsBar) {
+        toolsBar.innerHTML = `
+          <button class="btn btn-sm btn-ghost" id="btnToggleStarQuiz" title="收藏" style="padding:2px 6px;">${isStar ? '⭐' : '☆'}</button>
+        `;
+      }
+
       arena.innerHTML = `
         <div class="mc-word-display" style="padding: 10px;">
           <div style="font-size: 1.15rem; font-weight: 800; color: var(--neon-yellow); margin-bottom: 8px;">
@@ -2951,6 +3097,8 @@
       document.getElementById('btnListenNormal').onclick = () => speakText(item.word, state.stats.speechRate || 0.95);
       document.getElementById('btnListenSlow').onclick = () => speakText(item.word, 0.65);
       document.getElementById('btnListenSent').onclick = () => speakText(item.sentence, state.stats.speechRate || 0.92);
+      const listenStarBtn = document.getElementById('btnToggleStarQuiz');
+      if (listenStarBtn) listenStarBtn.onclick = () => toggleStar(item);
 
       function handleListenSubmit() {
         if (state.quiz.answered) { nextQuestion(); return; }
@@ -2959,6 +3107,12 @@
         if (val === '1' || val.toLowerCase() === item.word.toLowerCase()) {
           const ok = val.toLowerCase() === item.word.toLowerCase();
           state.quiz.answered = true;
+          if (inputEl) {
+            inputEl.readOnly = true;
+            inputEl.disabled = true;
+            inputEl.blur();
+            inputEl.style.display = 'none';
+          }
           recordAnswer(item, ok, !ok);
           if (listenActionRow) {
             listenActionRow.innerHTML = `
@@ -2975,7 +3129,9 @@
             </div>
             <div style="font-size: 1.2rem; font-weight: 900; font-family: var(--font-mono); color: #fff;">${escHtml(item.word)}</div>
             <div style="font-size: 0.92rem; color: var(--text-sub); margin-top: 4px;">${highlightWordInSentence(item.sentence, item.word)}</div>
+            <div id="listenSentZh" style="display:none; margin-top: 4px; font-size: 0.84rem; color: var(--text-sub); line-height: 1.45;"></div>
           `;
+          attachSentenceTranslation(item.sentence, document.getElementById('listenSentZh'));
         } else {
           playSfx('wrong');
           inputEl.classList.remove('shake');
@@ -3000,16 +3156,21 @@
 
     function toggleStar(item) {
       const k = item.word.toLowerCase();
+      let nowStarred = false;
       if (state.stats.starred[k]) {
         delete state.stats.starred[k];
         showToast(`已取消收藏 ${item.word}`);
       } else {
         state.stats.starred[k] = true;
+        nowStarred = true;
         showToast(`⭐ 已收藏 ${item.word}`, 'success');
       }
       saveStats();
       populateCategoryDropdowns();
-      renderQuizArena();
+      const qStar = document.getElementById('btnToggleStarQuiz');
+      if (qStar) qStar.textContent = nowStarred ? '⭐' : '☆';
+      const fcStar = document.getElementById('btnFcStarFront');
+      if (fcStar) fcStar.textContent = nowStarred ? '⭐' : '☆';
     }
 
     // ==================== SCOPE / RANGE MANAGER ====================
@@ -5155,6 +5316,14 @@
         saveStats();
       };
 
+      const setAutoTransEl = document.getElementById('setAutoTranslate');
+      if (setAutoTransEl) {
+        setAutoTransEl.onchange = (e) => {
+          state.stats.autoTranslate = e.target.checked;
+          saveStats();
+        };
+      }
+
       // Full Backup Export / Import (Cumulative!)
       document.getElementById('btnExportFullBackup').onclick = () => {
         const payload = {
@@ -5262,6 +5431,7 @@
       };
       document.getElementById('btnToggleMcDirDrawer').onclick = () => {
         state.quiz.mcReverse = !state.quiz.mcReverse;
+        state.quiz.answered = false;
         saveQuizSession();
         renderQuizArena();
         closeQuizDrawer();
@@ -5286,7 +5456,10 @@
         const quizActive = document.getElementById('tab-quiz').classList.contains('active');
         if (!quizActive) return;
 
-        if (state.quiz.mode === 'choice') {
+        if ((state.quiz.mode === 'cloze' || state.quiz.mode === 'listen') && state.quiz.answered) {
+          if (e.key === 'Enter' || e.key === 'ArrowRight') nextQuestion();
+          else if (e.key === 'ArrowLeft') prevQuestion();
+        } else if (state.quiz.mode === 'choice') {
           const map = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
           const idx = map[e.key.toLowerCase()];
           if (idx !== undefined) {
