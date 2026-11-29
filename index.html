@@ -2532,10 +2532,22 @@
         if (!targetEl.isConnected) return;
         if (zh) {
           targetEl.textContent = '🌐 ' + zh;
+          if (state.quiz.answered) scrollToQuizBottom();
         } else {
           targetEl.style.display = 'none';
         }
       });
+    }
+
+    function scrollToQuizBottom() {
+      const quizSec = document.getElementById('tab-quiz');
+      if (!quizSec || !quizSec.classList.contains('active')) return;
+      const doScroll = () => {
+        const h = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+        window.scrollTo({ top: h, behavior: 'smooth' });
+      };
+      requestAnimationFrame(doScroll);
+      setTimeout(doScroll, 240);
     }
 
     // ==================== UTILITIES ====================
@@ -3018,6 +3030,7 @@
       }
       saveQuizSession();
       renderQuizArena();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function prevQuestion() {
@@ -3027,6 +3040,7 @@
       state.quiz.cardFlipped = false;
       saveQuizSession();
       renderQuizArena();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function renderQuizArena() {
@@ -3148,6 +3162,7 @@
         attachSentenceTranslation(item.sentence, document.getElementById('clozeSentZh'));
         document.getElementById('btnSpeakFullSent').onclick = () => speakText(item.sentence);
         if (state.stats.autoSpeak !== false) speakText(item.word);
+        scrollToQuizBottom();
       }
 
       function handleSubmit() {
@@ -3293,6 +3308,7 @@
             <div id="mcSentZh" style="display:none; margin-top: 4px; font-size: 0.84rem; color: var(--text-sub); line-height: 1.45;"></div>
           `;
           attachSentenceTranslation(item.sentence, document.getElementById('mcSentZh'));
+          scrollToQuizBottom();
 
           if (isCorrect && state.quiz.autoNextChoice) {
             setTimeout(() => {
@@ -3492,6 +3508,7 @@
             <div id="listenSentZh" style="display:none; margin-top: 4px; font-size: 0.84rem; color: var(--text-sub); line-height: 1.45;"></div>
           `;
           attachSentenceTranslation(item.sentence, document.getElementById('listenSentZh'));
+          scrollToQuizBottom();
         } else {
           playSfx('wrong');
           inputEl.classList.remove('shake');
