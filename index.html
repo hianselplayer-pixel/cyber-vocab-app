@@ -458,7 +458,10 @@
 
     body.no-fx::before, body.no-fx::after { display: none; }
     body.master-ui .setting-row-desc,
-    body.master-ui .ui-note { display: none !important; }
+    body.master-ui .ui-note,
+    body.master-ui .toast-wrap,
+    body.master-ui #otaUpdateBanner,
+    body.master-ui #apkUpdateBanner { display: none !important; }
     body.master-ui .setting-row { padding: 7px 10px; }
 
     * {
@@ -2907,6 +2910,7 @@
     }
 
     function showToast(msg, type = 'info') {
+      if (state.stats && state.stats.masterUi) return;
       const wrap = document.getElementById('toastWrap');
       if (!wrap) return;
       const el = document.createElement('div');
