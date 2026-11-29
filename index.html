@@ -632,6 +632,34 @@
       color: #ff7ae4;
     }
 
+    .hud-pill.green {
+      background: rgba(0, 255, 157, 0.12);
+      border-color: rgba(0, 255, 157, 0.42);
+      color: var(--neon-green);
+    }
+
+    .shield-prompt-bar {
+      display: none;
+      margin-top: 9px;
+      padding: 9px 10px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(0, 255, 157, 0.14), rgba(0, 243, 255, 0.1));
+      border: 1.5px solid var(--neon-green);
+      box-shadow: var(--shadow-green);
+      animation: fadeIn 0.2s ease;
+    }
+    .shield-prompt-bar.show { display: block; }
+    body.theme-light .hud-pill.green {
+      background: rgba(255, 255, 255, 0.78);
+      border-color: rgba(5, 150, 105, 0.4);
+      color: var(--neon-green);
+    }
+    body.theme-light .shield-prompt-bar {
+      background: linear-gradient(135deg, rgba(236, 253, 245, 0.94), rgba(240, 249, 255, 0.92));
+      border-color: var(--neon-green);
+      box-shadow: 0 6px 18px rgba(5, 150, 105, 0.14);
+    }
+
     /* Buttons */
     .btn {
       display: inline-flex;
@@ -1841,6 +1869,7 @@
       <div class="hud-actions" style="gap: 5px;">
         <span class="hud-pill" id="hudLevel" style="padding: 2px 7px; font-size: 0.75rem;">LV.1 // 0 XP</span>
         <span class="hud-pill pink" id="hudCombo" style="padding: 2px 7px; font-size: 0.75rem;">🔥 0</span>
+        <span class="hud-pill green" id="hudShield" title="保勝卡（每打死 1 隻 BOSS 獲得 1 張）" style="padding: 2px 7px; font-size: 0.75rem;">🛡️ 0</span>
       </div>
     </header>
 
@@ -1919,6 +1948,17 @@
 
         <!-- Pure Question Arena -->
         <div id="quizArena"></div>
+
+        <!-- Streak Shield Card Prompt (disappears permanently on next question!) -->
+        <div class="shield-prompt-bar" id="shieldPromptBar">
+          <div style="font-size: 0.86rem; font-weight: 800; color: var(--text-main); margin-bottom: 6px;" id="shieldPromptText">
+            💔 連勝中斷！是否消耗 1 張 🛡️ 保勝卡保住連勝？
+          </div>
+          <div class="cloze-btn-row">
+            <button class="btn btn-sm btn-green" id="btnUseShieldCard">🛡️ 保住連勝</button>
+            <button class="btn btn-sm btn-ghost" id="btnSkipShieldCard">放棄（不保）</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -2632,6 +2672,7 @@
         xp: 0,
         combo: 0,
         bestCombo: 0,
+        shieldCards: 0,
         totalAnswered: 0,
         totalCorrect: 0,
         mistakes: {},    // { wordLower: count }
@@ -2662,7 +2703,8 @@
         answered: false,
         mcReverse: false,
         autoNextChoice: false,
-        cardFlipped: false
+        cardFlipped: false,
+        pendingShield: null
       },
       deferredInstallPrompt: null,
       codeSearchPos: 0
@@ -3156,6 +3198,8 @@
       const level = Math.floor(xp / 150) + 1;
       document.getElementById('hudLevel').textContent = `LV.${level} // ${xp} XP`;
       document.getElementById('hudCombo').textContent = `🔥 ${state.stats.combo || 0}`;
+      const shieldEl = document.getElementById('hudShield');
+      if (shieldEl) shieldEl.textContent = `🛡️ ${state.stats.shieldCards || 0}`;
       const soundBtn = document.getElementById('btnSoundToggle');
       if (soundBtn) soundBtn.textContent = state.stats.soundOn ? '🔊 音效開啟' : '🔇 已靜音';
       const accBtn = document.getElementById('btnAccentToggle');
@@ -3365,7 +3409,53 @@
       rebuildQuizDeck(true);
     }
 
+    function clearPendingShield() {
+      state.quiz.pendingShield = null;
+      const bar = document.getElementById('shieldPromptBar');
+      if (bar) bar.classList.remove('show');
+    }
+
+    function breakComboWithShieldOption() {
+      const prevCombo = state.stats.combo || 0;
+      state.stats.combo = 0;
+      const cards = state.stats.shieldCards || 0;
+      if (prevCombo > 0 && cards > 0) {
+        state.quiz.pendingShield = { brokenCombo: prevCombo };
+        const bar = document.getElementById('shieldPromptBar');
+        const txt = document.getElementById('shieldPromptText');
+        const useBtn = document.getElementById('btnUseShieldCard');
+        if (txt) {
+          txt.textContent = `💔 🔥 ${prevCombo} 連勝中斷！是否消耗 1 張 🛡️ 保勝卡保住？（下一題後不可後悔）`;
+        }
+        if (useBtn) {
+          useBtn.textContent = `🛡️ 使用保勝卡 (剩 ${cards} 張)`;
+        }
+        if (bar) bar.classList.add('show');
+        scrollToQuizBottom();
+      } else {
+        clearPendingShield();
+      }
+    }
+
+    function useShieldCardNow() {
+      const ps = state.quiz.pendingShield;
+      if (!ps || !(ps.brokenCombo > 0)) return;
+      const cards = state.stats.shieldCards || 0;
+      if (cards <= 0) {
+        clearPendingShield();
+        showToast('目前沒有保勝卡可使用（每打死 1 隻 BOSS 獲得 1 張）', 'warn');
+        return;
+      }
+      state.stats.shieldCards = cards - 1;
+      state.stats.combo = ps.brokenCombo;
+      clearPendingShield();
+      saveStats();
+      playSfx('correct');
+      showToast(`🛡️ 已消耗 1 張保勝卡！成功保住 🔥 ${ps.brokenCombo} 連勝（剩餘 ${state.stats.shieldCards} 張）`, 'success');
+    }
+
     function rebuildQuizDeck(shouldShuffle = true) {
+      clearPendingShield();
       const list = getModeFilteredDeck(state.quiz.category);
       state.quiz.deck = shouldShuffle ? shuffleArray(list) : list;
       state.quiz.index = 0;
@@ -3379,6 +3469,7 @@
       const key = wordObj.word.toLowerCase();
       state.stats.totalAnswered = (state.stats.totalAnswered || 0) + 1;
       if (isCorrect) {
+        clearPendingShield();
         state.stats.totalCorrect = (state.stats.totalCorrect || 0) + 1;
         state.stats.combo = (state.stats.combo || 0) + 1;
         state.stats.bestCombo = Math.max(state.stats.bestCombo || 0, state.stats.combo);
@@ -3391,7 +3482,7 @@
         }
         playSfx('correct');
       } else {
-        state.stats.combo = 0;
+        breakComboWithShieldOption();
         state.stats.mistakes[key] = (state.stats.mistakes[key] || 0) + 1;
         playSfx(isSkip ? 'skip' : 'wrong');
       }
@@ -3414,6 +3505,7 @@
 
     function nextQuestion() {
       if (!state.quiz.deck.length) return;
+      clearPendingShield();
       state.quiz.index = (state.quiz.index + 1) % state.quiz.deck.length;
       state.quiz.answered = false;
       state.quiz.cardFlipped = false;
@@ -3428,6 +3520,7 @@
 
     function prevQuestion() {
       if (!state.quiz.deck.length) return;
+      clearPendingShield();
       state.quiz.index = (state.quiz.index - 1 + state.quiz.deck.length) % state.quiz.deck.length;
       state.quiz.answered = false;
       state.quiz.cardFlipped = false;
@@ -3580,7 +3673,7 @@
           revealClozeResult('correct');
         } else {
           playSfx('wrong');
-          state.stats.combo = 0;
+          breakComboWithShieldOption();
           saveStats();
           inputEl.classList.remove('shake');
           void inputEl.offsetWidth;
@@ -3921,7 +4014,9 @@
       document.getElementById('btnFcReview').onclick = () => {
         recordAnswer(item, false, false);
         showToast(`🔥 已加入錯題特訓`, 'warn');
-        nextQuestion();
+        if (!state.quiz.pendingShield) {
+          nextQuestion();
+        }
       };
       document.getElementById('btnQuizPrev').onclick = prevQuestion;
       document.getElementById('btnQuizNext').onclick = nextQuestion;
@@ -4900,8 +4995,9 @@
         if (b.hp <= 0) {
           recordBossCapture(b.id, b.rarity);
           state.stats.xp = (state.stats.xp || 0) + tier.xp;
-          triggerBossParticles(42, pColor, 6.8, '擊破!');
-          showToast(`🏆 擊破並收錄 [${tier.label}] ${meta.name} (+${tier.xp} XP)`, 'success');
+          state.stats.shieldCards = (state.stats.shieldCards || 0) + 1;
+          triggerBossParticles(42, pColor, 6.8, '擊破! +🛡️');
+          showToast(`🏆 擊破並收錄 [${tier.label}] ${meta.name} (+${tier.xp} XP・🛡️保勝卡 +1)`, 'success');
           spawnNewBoss(b.id);
           return;
         }
@@ -5868,6 +5964,11 @@
         state.stats.totalAnswered = Math.max(state.stats.totalAnswered || 0, cs.totalAnswered || 0);
         state.stats.totalCorrect = Math.max(state.stats.totalCorrect || 0, cs.totalCorrect || 0);
         if (cloudIsNewer && typeof cs.combo === 'number') state.stats.combo = cs.combo;
+        if (typeof cs.shieldCards === 'number') {
+          state.stats.shieldCards = cloudIsNewer
+            ? cs.shieldCards
+            : Math.max(state.stats.shieldCards || 0, cs.shieldCards || 0);
+        }
 
         state.stats.mastered = Object.assign({}, cs.mastered || {}, state.stats.mastered || {});
         state.stats.starred = Object.assign({}, cs.starred || {}, state.stats.starred || {});
@@ -6731,6 +6832,7 @@
       };
       document.querySelectorAll('#modePills .mode-pill').forEach(pill => {
         pill.onclick = () => {
+          clearPendingShield();
           document.querySelectorAll('#modePills .mode-pill').forEach(p => p.classList.remove('active'));
           pill.classList.add('active');
           state.quiz.mode = pill.dataset.mode;
@@ -6967,6 +7069,14 @@
         populateCategoryDropdowns();
         renderStatsDashboard();
         showToast('🧹 戰績已重設');
+      };
+
+      const btnUseShield = document.getElementById('btnUseShieldCard');
+      if (btnUseShield) btnUseShield.onclick = useShieldCardNow;
+      const btnSkipShield = document.getElementById('btnSkipShieldCard');
+      if (btnSkipShield) btnSkipShield.onclick = () => {
+        clearPendingShield();
+        showToast('已放棄本次保勝（不可復原）');
       };
 
       // Quick jump to BOSS Codex to swap avatar
