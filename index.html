@@ -26,6 +26,7 @@
       --neon-green: #00ff9d;
       --neon-yellow: #ffe600;
       --neon-red: #ff2a5f;
+      --text-danger: #ff7a9b;
       --text-main: #edf6ff;
       --text-sub: #9cb0d9;
       --text-muted: #5d7099;
@@ -43,27 +44,417 @@
     }
 
     /* Neon Themes */
-    body[data-theme="matrix"] {
+    html[data-theme="matrix"], body[data-theme="matrix"] {
       --neon-cyan: #00ff88;
       --neon-pink: #00d4ff;
       --neon-purple: #00b86b;
       --border-cyan: rgba(0, 255, 136, 0.34);
       --border-pink: rgba(0, 212, 255, 0.34);
     }
-    body[data-theme="violet"] {
+    html[data-theme="violet"], body[data-theme="violet"] {
       --neon-cyan: #c084fc;
       --neon-pink: #facc15;
       --neon-purple: #8b5cf6;
       --border-cyan: rgba(192, 132, 252, 0.36);
       --border-pink: rgba(250, 204, 21, 0.36);
     }
-    body[data-theme="crimson"] {
+    html[data-theme="crimson"], body[data-theme="crimson"] {
       --neon-cyan: #ff5e7e;
       --neon-pink: #ff9900;
       --neon-purple: #ff2a5f;
       --border-cyan: rgba(255, 94, 126, 0.36);
       --border-pink: rgba(255, 153, 0, 0.36);
     }
+
+    /* Modern Fluid-Color Light Themes (現代流彩風・淺色 3 款) */
+    html[data-theme="flow-aurora"], body[data-theme="flow-aurora"] {
+      --bg-void: #f4f7ff;
+      --bg-deep: #eaf0ff;
+      --bg-panel: rgba(255, 255, 255, 0.78);
+      --bg-card: rgba(255, 255, 255, 0.74);
+      --bg-input: rgba(255, 255, 255, 0.92);
+      --neon-cyan: #2563eb;
+      --neon-pink: #c026d3;
+      --neon-purple: #7c3aed;
+      --neon-green: #059669;
+      --neon-yellow: #b45309;
+      --neon-red: #e11d48;
+      --text-danger: #e11d48;
+      --text-main: #131b2e;
+      --text-sub: #475569;
+      --text-muted: #7c89a6;
+      --border-cyan: rgba(37, 99, 235, 0.22);
+      --border-pink: rgba(192, 38, 211, 0.24);
+      --shadow-cyan: 0 8px 24px rgba(37, 99, 235, 0.12);
+      --shadow-pink: 0 8px 24px rgba(192, 38, 211, 0.12);
+      --shadow-green: 0 8px 20px rgba(5, 150, 105, 0.14);
+      --fluid-bg:
+        radial-gradient(circle at 10% 12%, rgba(56, 189, 248, 0.36), transparent 44%),
+        radial-gradient(circle at 88% 16%, rgba(192, 132, 252, 0.34), transparent 46%),
+        radial-gradient(circle at 78% 82%, rgba(244, 114, 182, 0.28), transparent 46%),
+        radial-gradient(circle at 18% 85%, rgba(96, 165, 250, 0.28), transparent 48%),
+        linear-gradient(135deg, #f8faff 0%, #eef3ff 52%, #f9f2ff 100%);
+      --btn-grad-primary: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      --btn-grad-pink: linear-gradient(135deg, #ec4899, #8b5cf6);
+      --fc-front-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(235, 244, 255, 0.92), rgba(245, 238, 255, 0.92));
+      --fc-back-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(252, 236, 255, 0.92), rgba(238, 242, 255, 0.92));
+    }
+
+    html[data-theme="flow-peach"], body[data-theme="flow-peach"] {
+      --bg-void: #fff6f4;
+      --bg-deep: #ffece8;
+      --bg-panel: rgba(255, 252, 250, 0.8);
+      --bg-card: rgba(255, 251, 249, 0.76);
+      --bg-input: rgba(255, 255, 255, 0.94);
+      --neon-cyan: #e11d48;
+      --neon-pink: #ea580c;
+      --neon-purple: #c026d3;
+      --neon-green: #0d9488;
+      --neon-yellow: #b45309;
+      --neon-red: #be123c;
+      --text-danger: #be123c;
+      --text-main: #2a1721;
+      --text-sub: #6b4c5c;
+      --text-muted: #9a7b8b;
+      --border-cyan: rgba(225, 29, 72, 0.2);
+      --border-pink: rgba(234, 88, 12, 0.24);
+      --shadow-cyan: 0 8px 24px rgba(225, 29, 72, 0.11);
+      --shadow-pink: 0 8px 24px rgba(234, 88, 12, 0.12);
+      --shadow-green: 0 8px 20px rgba(13, 148, 136, 0.13);
+      --fluid-bg:
+        radial-gradient(circle at 12% 14%, rgba(251, 146, 60, 0.34), transparent 45%),
+        radial-gradient(circle at 86% 18%, rgba(244, 114, 182, 0.34), transparent 46%),
+        radial-gradient(circle at 75% 84%, rgba(251, 191, 36, 0.28), transparent 46%),
+        radial-gradient(circle at 20% 82%, rgba(251, 113, 133, 0.24), transparent 48%),
+        linear-gradient(135deg, #fffaf8 0%, #fff1ec 50%, #fff0f6 100%);
+      --btn-grad-primary: linear-gradient(135deg, #f43f5e, #fb923c);
+      --btn-grad-pink: linear-gradient(135deg, #ec4899, #f97316);
+      --fc-front-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(255, 241, 236, 0.92), rgba(255, 236, 244, 0.92));
+      --fc-back-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(255, 245, 230, 0.92), rgba(255, 234, 242, 0.92));
+    }
+
+    html[data-theme="flow-opal"], body[data-theme="flow-opal"] {
+      --bg-void: #f2fbf9;
+      --bg-deep: #e6f7f4;
+      --bg-panel: rgba(255, 255, 255, 0.79);
+      --bg-card: rgba(255, 255, 255, 0.75);
+      --bg-input: rgba(255, 255, 255, 0.94);
+      --neon-cyan: #0d9488;
+      --neon-pink: #4f46e5;
+      --neon-purple: #0284c7;
+      --neon-green: #059669;
+      --neon-yellow: #b45309;
+      --neon-red: #dc2626;
+      --text-danger: #dc2626;
+      --text-main: #0f2528;
+      --text-sub: #3e5f64;
+      --text-muted: #6d8f95;
+      --border-cyan: rgba(13, 148, 136, 0.22);
+      --border-pink: rgba(79, 70, 229, 0.22);
+      --shadow-cyan: 0 8px 24px rgba(13, 148, 136, 0.12);
+      --shadow-pink: 0 8px 24px rgba(79, 70, 229, 0.12);
+      --shadow-green: 0 8px 20px rgba(5, 150, 105, 0.14);
+      --fluid-bg:
+        radial-gradient(circle at 14% 12%, rgba(52, 211, 153, 0.34), transparent 45%),
+        radial-gradient(circle at 86% 20%, rgba(56, 189, 248, 0.34), transparent 46%),
+        radial-gradient(circle at 76% 84%, rgba(129, 140, 248, 0.28), transparent 46%),
+        radial-gradient(circle at 18% 82%, rgba(45, 212, 191, 0.26), transparent 48%),
+        linear-gradient(135deg, #f6fffd 0%, #eaf9f6 50%, #eef4ff 100%);
+      --btn-grad-primary: linear-gradient(135deg, #14b8a6, #3b82f6);
+      --btn-grad-pink: linear-gradient(135deg, #6366f1, #0ea5e9);
+      --fc-front-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(232, 252, 247, 0.92), rgba(236, 245, 255, 0.92));
+      --fc-back-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(238, 242, 255, 0.92), rgba(230, 250, 248, 0.92));
+    }
+
+    @keyframes fluidDrift {
+      0% { transform: scale(1) translate3d(0, 0, 0); }
+      50% { transform: scale(1.06) translate3d(1.5%, -1.5%, 0); }
+      100% { transform: scale(1.02) translate3d(-1.5%, 1.5%, 0); }
+    }
+
+    body.theme-light::before {
+      background: var(--fluid-bg);
+      background-size: 100% 100%;
+      animation: fluidDrift 16s ease-in-out infinite alternate;
+    }
+    body.theme-light::after {
+      background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.55), transparent 65%);
+      opacity: 0.7;
+    }
+    body.theme-light #bossBackdropCanvas {
+      filter: saturate(1.2) contrast(1.12) brightness(0.75);
+      opacity: 0.42;
+    }
+    body.theme-light ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.05); }
+    body.theme-light ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); }
+    body.theme-light .cyber-header {
+      box-shadow: 0 8px 26px rgba(30, 41, 80, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      border-color: rgba(255, 255, 255, 0.85);
+    }
+    body.theme-light .brand-logo {
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    body.theme-light .brand-title {
+      background: linear-gradient(90deg, var(--text-main), var(--neon-cyan) 58%, var(--neon-pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    body.theme-light .hud-pill {
+      background: rgba(255, 255, 255, 0.72);
+      border-color: var(--border-cyan);
+      color: var(--neon-cyan);
+    }
+    body.theme-light .hud-pill.pink {
+      background: rgba(255, 255, 255, 0.72);
+      border-color: var(--border-pink);
+      color: var(--neon-pink);
+    }
+    body.theme-light .cyber-card,
+    body.theme-light .settings-details {
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-color: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 10px 30px rgba(30, 41, 80, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    body.theme-light .settings-summary {
+      background: rgba(255, 255, 255, 0.45);
+    }
+    body.theme-light .settings-body {
+      border-top-color: rgba(15, 23, 42, 0.08);
+    }
+    body.theme-light .setting-row {
+      background: rgba(255, 255, 255, 0.76);
+      border-color: rgba(15, 23, 42, 0.08);
+    }
+    body.theme-light .nav-bar {
+      background: rgba(255, 255, 255, 0.86);
+      border-top: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 -6px 24px rgba(30, 41, 80, 0.08);
+    }
+    body.theme-light .nav-btn.active .nav-ico {
+      filter: drop-shadow(0 2px 6px rgba(37, 99, 235, 0.28));
+    }
+    body.theme-light .nav-btn.active::before {
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+    body.theme-light .btn {
+      background: rgba(255, 255, 255, 0.82);
+      border-color: var(--border-cyan);
+      color: var(--text-main);
+    }
+    body.theme-light .btn:hover {
+      background: #ffffff;
+      box-shadow: 0 4px 14px rgba(30, 41, 80, 0.1);
+    }
+    body.theme-light .btn-primary {
+      background: var(--btn-grad-primary);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
+    }
+    body.theme-light .btn-pink {
+      background: var(--btn-grad-pink);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(219, 39, 119, 0.24);
+    }
+    body.theme-light .btn-green {
+      background: rgba(5, 150, 105, 0.12);
+      border-color: rgba(5, 150, 105, 0.38);
+      color: var(--neon-green);
+    }
+    body.theme-light .btn-yellow {
+      background: rgba(217, 119, 6, 0.12);
+      border-color: rgba(217, 119, 6, 0.36);
+      color: var(--neon-yellow);
+    }
+    body.theme-light .btn-danger {
+      background: rgba(225, 29, 72, 0.1);
+      border-color: rgba(225, 29, 72, 0.34);
+      color: var(--text-danger);
+    }
+    body.theme-light .btn-ghost {
+      background: rgba(255, 255, 255, 0.65);
+      border-color: rgba(15, 23, 42, 0.12);
+      color: var(--text-sub);
+    }
+    body.theme-light .btn-ghost:hover {
+      background: #ffffff;
+      color: var(--text-main);
+    }
+    body.theme-light .input,
+    body.theme-light .select,
+    body.theme-light .textarea {
+      background: var(--bg-input);
+      border-color: rgba(15, 23, 42, 0.14);
+      color: var(--text-main);
+    }
+    body.theme-light .select option {
+      background: #ffffff;
+      color: #131b2e;
+    }
+    body.theme-light .mode-pill {
+      background: rgba(255, 255, 255, 0.72);
+      border-color: rgba(15, 23, 42, 0.1);
+      color: var(--text-sub);
+    }
+    body.theme-light .mode-pill.active {
+      background: var(--btn-grad-primary);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 5px 14px rgba(37, 99, 235, 0.22);
+    }
+    body.theme-light .progress-track { background: rgba(15, 23, 42, 0.08); }
+    body.theme-light .progress-fill { box-shadow: none; }
+    body.theme-light .sentence-box {
+      background: rgba(255, 255, 255, 0.82);
+      border-color: rgba(15, 23, 42, 0.09);
+      color: var(--text-main);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    body.theme-light .blank-token {
+      color: var(--neon-yellow);
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(180, 83, 9, 0.55);
+      box-shadow: none;
+    }
+    body.theme-light .highlight-word {
+      color: var(--neon-cyan);
+      text-shadow: none;
+      border-bottom-color: var(--neon-pink);
+    }
+    body.theme-light .mc-word-display {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.65));
+      border-color: rgba(15, 23, 42, 0.08);
+      box-shadow: 0 4px 16px rgba(30, 41, 80, 0.05);
+    }
+    body.theme-light .mc-word-text {
+      color: var(--text-main);
+      text-shadow: none;
+    }
+    body.theme-light .mc-option {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: rgba(15, 23, 42, 0.1);
+      color: var(--text-main);
+    }
+    body.theme-light .mc-option:hover:not(:disabled) {
+      background: #ffffff;
+      border-color: var(--neon-cyan);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
+    }
+    body.theme-light .mc-option .opt-key {
+      background: rgba(37, 99, 235, 0.1);
+      color: var(--neon-cyan);
+    }
+    body.theme-light .mc-option.is-correct {
+      background: rgba(5, 150, 105, 0.14);
+      border-color: var(--neon-green);
+      color: var(--text-main);
+    }
+    body.theme-light .mc-option.is-correct .opt-key { color: #fff; }
+    body.theme-light .mc-option.is-wrong {
+      background: rgba(225, 29, 72, 0.12);
+      border-color: var(--neon-red);
+      box-shadow: none;
+    }
+    body.theme-light .feedback-box.correct {
+      background: rgba(5, 150, 105, 0.11);
+      border-color: rgba(5, 150, 105, 0.42);
+      box-shadow: none;
+    }
+    body.theme-light .feedback-box.skip {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(217, 119, 6, 0.42);
+    }
+    body.theme-light .feedback-box.wrong {
+      background: rgba(225, 29, 72, 0.1);
+      border-color: rgba(225, 29, 72, 0.38);
+    }
+    body.theme-light .flashcard-front {
+      background: var(--fc-front-bg);
+      border-color: var(--border-cyan);
+      box-shadow: 0 14px 32px rgba(30, 41, 80, 0.1);
+    }
+    body.theme-light .flashcard-back {
+      background: var(--fc-back-bg);
+      border-color: var(--border-pink);
+      box-shadow: 0 14px 32px rgba(30, 41, 80, 0.1);
+    }
+    body.theme-light .fc-word {
+      color: var(--text-main);
+      text-shadow: none;
+    }
+    body.theme-light .fc-meaning {
+      color: var(--neon-cyan);
+      text-shadow: none;
+    }
+    body.theme-light .fc-sentence {
+      background: rgba(255, 255, 255, 0.72);
+      border-color: rgba(15, 23, 42, 0.08);
+      color: var(--text-main);
+    }
+    body.theme-light .badge {
+      background: rgba(255, 255, 255, 0.78);
+      border-color: var(--border-cyan);
+      color: var(--neon-cyan);
+    }
+    body.theme-light .badge.pink {
+      background: rgba(255, 255, 255, 0.78);
+      border-color: var(--border-pink);
+      color: var(--neon-pink);
+    }
+    body.theme-light .badge.green {
+      background: rgba(5, 150, 105, 0.12);
+      border-color: rgba(5, 150, 105, 0.36);
+      color: var(--neon-green);
+    }
+    body.theme-light .badge.red {
+      background: rgba(225, 29, 72, 0.12);
+      border-color: rgba(225, 29, 72, 0.36);
+      color: var(--text-danger);
+    }
+    body.theme-light .vocab-item,
+    body.theme-light .stat-box,
+    body.theme-light .boss-card,
+    body.theme-light .step-card {
+      background: rgba(255, 255, 255, 0.8);
+      border-color: rgba(15, 23, 42, 0.09);
+    }
+    body.theme-light .stat-num { text-shadow: none; }
+    body.theme-light .boss-mini-hud {
+      background: rgba(255, 255, 255, 0.76);
+      border-color: rgba(15, 23, 42, 0.1);
+      box-shadow: 0 6px 18px rgba(30, 41, 80, 0.06);
+    }
+    body.theme-light .boss-hp-track { background: rgba(15, 23, 42, 0.1); }
+    body.theme-light .rarity-white {
+      color: #475569;
+      border-color: rgba(71, 85, 105, 0.38);
+      background: rgba(100, 116, 139, 0.1);
+    }
+    body.theme-light .rarity-gold {
+      color: #b45309;
+      border-color: rgba(180, 83, 9, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+    }
+    body.theme-light .modal-backdrop { background: rgba(15, 23, 42, 0.42); }
+    body.theme-light .modal-box {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-color: var(--border-cyan);
+      box-shadow: 0 20px 50px rgba(30, 41, 80, 0.18);
+    }
+    body.theme-light .toast {
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text-main);
+      box-shadow: 0 8px 26px rgba(30, 41, 80, 0.14);
+    }
+    body.theme-light .toast.error { color: var(--text-danger); }
+    body.theme-light .toast.warn { color: var(--neon-yellow); }
+    body.theme-light .toast.success { color: var(--neon-green); }
+    body.theme-light .dropzone { background: rgba(255, 255, 255, 0.65); }
 
     body.no-fx::before, body.no-fx::after { display: none; }
 
@@ -1016,32 +1407,6 @@
       box-shadow: var(--shadow-pink);
     }
 
-    /* Code Editor */
-    .code-editor-area {
-      width: 100%;
-      min-height: 430px;
-      height: 55vh;
-      padding: 14px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border-cyan);
-      background: #040610;
-      color: #a8f9ff;
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      line-height: 1.55;
-      tab-size: 2;
-      white-space: pre;
-      overflow: auto;
-      outline: none;
-    }
-
-    .code-editor-area.wrap-on { white-space: pre-wrap; word-break: break-all; }
-
-    .code-editor-area:focus {
-      border-color: var(--neon-pink);
-      box-shadow: 0 0 18px rgba(255, 0, 200, 0.2);
-    }
-
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -1286,8 +1651,6 @@
       <div class="hud-actions" style="gap: 5px;">
         <span class="hud-pill" id="hudLevel" style="padding: 2px 7px; font-size: 0.75rem;">LV.1 // 0 XP</span>
         <span class="hud-pill pink" id="hudCombo" style="padding: 2px 7px; font-size: 0.75rem;">🔥 0</span>
-        <button class="btn btn-sm btn-ghost" id="btnHudAccount" title="Google 帳號雲端同步" style="padding: 2px 7px; font-size: 0.75rem;">👤 登入</button>
-        <button class="btn btn-sm btn-ghost" id="btnQuickSettings" title="開啟設定" style="padding: 3px 6px;">⚙️</button>
       </div>
     </header>
 
@@ -1304,7 +1667,7 @@
     <!-- Native APK In-Place Update Banner (Android Native App v3.1+) -->
     <div id="apkUpdateBanner" class="cyber-card pink-accent" style="display:none; padding: 8px 10px; border-color: var(--neon-pink); box-shadow: var(--shadow-pink);">
       <div class="field-row" style="justify-content: space-between;">
-        <div style="font-size: 0.88rem; font-weight: 800; color: #ff8ae8;">
+        <div style="font-size: 0.88rem; font-weight: 800; color: var(--neon-pink);">
           📦 發現新版原生 App (<span id="apkNewVer">v3.1</span>)
         </div>
         <button class="btn btn-sm btn-pink" id="btnInstallApkBanner">⚡ 一鍵原地更新</button>
@@ -1341,7 +1704,7 @@
         <div class="boss-mini-row">
           <div style="display:flex; align-items:center; gap:5px; min-width:0;">
             <span class="rarity-tag rarity-white" id="bossRarityTag">白</span>
-            <strong id="bossNameLabel" style="color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">幾何核心</strong>
+            <strong id="bossNameLabel" style="color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">幾何核心</strong>
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; color:var(--text-sub);">
             <span id="bossHpText">45/45</span>
@@ -1392,7 +1755,7 @@
 
           <!-- 折疊子項：批量匯入與範本 -->
           <details class="settings-details pink-accent" style="margin-bottom: 8px;">
-            <summary class="settings-summary" style="padding: 8px 11px; font-size: 0.88rem; color: #ff8ae8;">📥 批量匯入與範本下載 (CSV / JSON / 貼上)</summary>
+            <summary class="settings-summary" style="padding: 8px 11px; font-size: 0.88rem; color: var(--neon-pink);">📥 批量匯入與範本下載 (CSV / JSON / 貼上)</summary>
             <div class="settings-body" style="padding: 9px;">
               <div class="field-row">
                 <button class="btn btn-sm btn-green" id="btnDownloadCsvTpl">📥 CSV 空白範本</button>
@@ -1495,7 +1858,7 @@
       </details>
 
       <details class="settings-details pink-accent">
-        <summary class="settings-summary" style="color: #ff8ae8;">🔥 錯題本自動收錄 (<span id="mistakeCount">0</span>)</summary>
+        <summary class="settings-summary" style="color: var(--neon-pink);">🔥 錯題本自動收錄 (<span id="mistakeCount">0</span>)</summary>
         <div class="settings-body">
           <div class="field-row" style="justify-content: flex-end;">
             <button class="btn btn-sm btn-pink" id="btnDrillMistakes">⚡ 立即特訓錯題</button>
@@ -1520,7 +1883,7 @@
         <summary class="settings-summary" style="color: var(--neon-green);">👤 Google 帳號與跨裝置同步 (<span id="cloudAccountSummary">未綁定</span>)</summary>
         <div class="settings-body">
           <div id="cloudSignedOutBox">
-            <div id="cloudOldApkNotice" style="display:none; padding: 8px 10px; margin-bottom: 8px; border-radius: 8px; background: rgba(255,42,95,0.16); border: 1px solid rgba(255,42,95,0.55); font-size: 0.82rem; color: #ff8aa8;">
+            <div id="cloudOldApkNotice" style="display:none; padding: 8px 10px; margin-bottom: 8px; border-radius: 8px; background: rgba(255,42,95,0.14); border: 1px solid rgba(255,42,95,0.5); font-size: 0.82rem; color: var(--text-danger);">
               ⚠️ 您目前執行的是舊版 APK（僅熱更新了介面，尚未包含原生 Google 登入模組）。請先下載安裝最新 v3.0.1 APK：<br/>
               <a href="https://github.com/hianselplayer-pixel/cyber-vocab-app/releases/latest/download/CyberVocab.apk" target="_blank" style="color: var(--neon-cyan); font-weight: 800; word-break: break-all;">📥 點此下載新版 CyberVocab.apk</a>
             </div>
@@ -1549,7 +1912,7 @@
               </div>
             </div>
 
-            <div id="cloudErrorBox" style="display:none; margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: rgba(255,42,95,0.14); border: 1px solid rgba(255,42,95,0.5); color: #ff8aa8; font-size: 0.78rem; word-break: break-word;"></div>
+            <div id="cloudErrorBox" style="display:none; margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: rgba(255,42,95,0.14); border: 1px solid rgba(255,42,95,0.5); color: var(--text-danger); font-size: 0.78rem; word-break: break-word;"></div>
           </div>
           <div id="cloudSignedInBox" style="display: none;">
             <div class="setting-row" style="margin-bottom: 8px;">
@@ -1587,14 +1950,21 @@
 
           <div class="setting-row">
             <div>
-              <div class="setting-row-title">賽博霓虹配色主題</div>
-              <div class="setting-row-desc">切換介面主色光暈風格</div>
+              <div class="setting-row-title">介面風格與配色主題</div>
+              <div class="setting-row-desc">切換深色賽博霓虹或淺色現代流彩風格</div>
             </div>
-            <select id="setTheme" class="select" style="width: auto; min-width: 130px;">
-              <option value="cyber">⚡ 電馭青粉 (預設)</option>
-              <option value="matrix">💚 駭客矩陣綠</option>
-              <option value="violet">🔮 暗夜紫金</option>
-              <option value="crimson">🔥 赤焰霓虹紅</option>
+            <select id="setTheme" class="select" style="width: auto; min-width: 148px;">
+              <optgroup label="🌙 深色賽博霓虹">
+                <option value="cyber">⚡ 電馭青粉 (預設)</option>
+                <option value="matrix">💚 駭客矩陣綠</option>
+                <option value="violet">🔮 暗夜紫金</option>
+                <option value="crimson">🔥 赤焰霓虹紅</option>
+              </optgroup>
+              <optgroup label="☀️ 淺色現代流彩風">
+                <option value="flow-aurora">🌈 流彩晨曦 (淺色)</option>
+                <option value="flow-peach">🌸 蜜桃流彩 (淺色)</option>
+                <option value="flow-opal">💎 琉璃薄荷 (淺色)</option>
+              </optgroup>
             </select>
           </div>
 
@@ -1722,45 +2092,11 @@
 
           <div class="setting-row" style="border-color: rgba(255, 42, 95, 0.35);">
             <div>
-              <div class="setting-row-title" style="color: #ff7a9b;">清除所有學習戰績</div>
+              <div class="setting-row-title" style="color: var(--text-danger);">清除所有學習戰績</div>
               <div class="setting-row-desc">重設 XP、連擊、熟記與錯題本（不會刪除單字）</div>
             </div>
             <button class="btn btn-sm btn-danger" id="btnResetStats">🧹 清除戰績</button>
           </div>
-        </div>
-      </details>
-
-      <!-- 4. 進階開發者子項：內建 HTML/JS 原始碼編輯器 -->
-      <details class="settings-details pink-accent" id="codeEditorDetails">
-        <summary class="settings-summary" style="color: #ff8ae8;">🛠️ 進階設定：HTML / JS 原始碼編輯器</summary>
-        <div class="settings-body">
-          <div class="field-row" style="justify-content: space-between;">
-            <span style="font-size: 0.84rem; color: var(--text-sub);">修改整套 App 原始碼並即時測試或下載獨立 HTML</span>
-            <span class="badge pink" id="codeMetaBadge">0 行 / 0 KB</span>
-          </div>
-
-          <div class="field-row">
-            <input type="text" id="codeSearchInput" class="input" placeholder="🔎 搜尋原始碼關鍵字並跳轉..." style="flex: 1; min-width: 150px;" />
-            <button class="btn btn-sm" id="btnCodeFindNext">找下一個</button>
-            <label class="toggle-label">
-              <input type="checkbox" id="chkCodeWrap" /> 自動換行
-            </label>
-          </div>
-
-          <div class="field-row">
-            <button class="btn btn-sm btn-primary" id="btnApplyCode">💾 套用變更並重載 App</button>
-            <button class="btn btn-sm btn-pink" id="btnDownloadCode">📥 下載修改後的 App (HTML)</button>
-            <button class="btn btn-sm btn-green" id="btnSyncVocabToCode">🔄 同步題庫進原始碼</button>
-            <button class="btn btn-sm btn-ghost" id="btnCopyCode">📋 複製</button>
-            <button class="btn btn-sm btn-yellow" id="btnRestoreCode">↺ 還原</button>
-          </div>
-
-          <label class="toggle-label">
-            <input type="checkbox" id="chkEmbedVocabOnDownload" checked />
-            下載 HTML 時自動把「目前最新題庫」永久打包進檔案中
-          </label>
-
-          <textarea id="codeEditorArea" class="code-editor-area" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
         </div>
       </details>
     </section>
@@ -2386,12 +2722,28 @@
     }
 
     // ==================== HUD, SETTINGS & NAVIGATION ====================
+    const LIGHT_THEME_COLORS = {
+      'flow-aurora': '#f4f7ff',
+      'flow-peach': '#fff6f4',
+      'flow-opal': '#f2fbf9'
+    };
+
     function applyVisualSettings() {
       const fs = state.stats.fontSize || '11.5';
       document.documentElement.style.setProperty('--base-font-size', fs + 'px');
       const theme = state.stats.theme || 'cyber';
-      if (theme === 'cyber') document.body.removeAttribute('data-theme');
-      else document.body.setAttribute('data-theme', theme);
+      if (theme === 'cyber') {
+        document.documentElement.removeAttribute('data-theme');
+        document.body.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.body.setAttribute('data-theme', theme);
+      }
+      const isLight = !!LIGHT_THEME_COLORS[theme];
+      document.documentElement.classList.toggle('theme-light', isLight);
+      document.body.classList.toggle('theme-light', isLight);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', LIGHT_THEME_COLORS[theme] || '#05060f');
       document.body.classList.toggle('no-fx', state.stats.fxOn === false);
       document.body.classList.toggle('no-boss', state.stats.bossEnabled === false);
       state.quiz.autoNextChoice = !!state.stats.autoNextChoice;
@@ -2682,7 +3034,7 @@
         document.getElementById('quizProgressBar').style.width = '0%';
         arena.innerHTML = `
           <div class="empty-state" style="padding: 20px 10px;">
-            <div style="font-size: 0.95rem; font-weight: 700; color: #fff; margin-bottom: 8px;">此範圍無單字</div>
+            <div style="font-size: 0.95rem; font-weight: 700; color: var(--text-main); margin-bottom: 8px;">此範圍無單字</div>
             <button class="btn btn-sm btn-primary" id="btnSwitchAllScope">切換至全部範圍</button>
           </div>`;
         const b = document.getElementById('btnSwitchAllScope');
@@ -2778,7 +3130,7 @@
         feedbackEl.className = 'feedback-box show ' + (kind === 'correct' ? 'correct' : 'skip');
         feedbackEl.innerHTML = `
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-            <div style="font-size: 1.05rem; font-weight: 900; color: #fff; font-family: var(--font-mono);">
+            <div style="font-size: 1.05rem; font-weight: 900; color: var(--text-main); font-family: var(--font-mono);">
               ${kind === 'correct' ? '✅' : '⏭️'} ${escHtml(item.word)} <span style="font-size: 0.92rem; font-weight: 700; color: var(--neon-yellow); font-family: var(--font-sans);">${escHtml(item.meaning)}</span>
             </div>
             <button class="btn btn-sm btn-ghost" id="btnSpeakFullSent" style="padding:2px 7px;">🔊 念例句</button>
@@ -2817,7 +3169,7 @@
           inputEl.classList.add('shake');
           feedbackEl.className = 'feedback-box show wrong';
           feedbackEl.innerHTML = `
-            <div style="font-weight: 700; color: #ff7a9b;">
+            <div style="font-weight: 700; color: var(--text-danger);">
               ❌ 拼字不正確（你輸入了 <code>${escHtml(raw)}</code>），請再試一次，或輸入 <strong>1</strong> 跳過並查看答案！
             </div>`;
           inputEl.select();
@@ -2918,12 +3270,12 @@
           if (navRow) navRow.style.display = 'grid';
           feedbackEl.className = 'feedback-box show ' + (isCorrect ? 'correct' : 'wrong');
           const wrongDetailHtml = (!isCorrect && chosenOpt)
-            ? `<div style="font-size: 0.84rem; color: #ff9db5; margin-bottom: 4px;">
+            ? `<div style="font-size: 0.84rem; color: var(--text-danger); margin-bottom: 4px;">
                  👉 你選的「${escHtml(reverse ? chosenOpt.word : chosenOpt.meaning)}」其實是：<strong>${escHtml(reverse ? chosenOpt.meaning : chosenOpt.word)}</strong>
                </div>`
             : '';
           feedbackEl.innerHTML = `
-            <div style="font-weight: 800; margin-bottom: 4px; color: ${isCorrect ? 'var(--neon-green)' : '#ff7a9b'};">
+            <div style="font-weight: 800; margin-bottom: 4px; color: ${isCorrect ? 'var(--neon-green)' : 'var(--text-danger)'};">
               ${isCorrect ? '✅ 正確：' + escHtml(item.word) + ' — ' + escHtml(item.meaning) : '❌ 正解：' + escHtml(item.word) + ' — ' + escHtml(item.meaning)}
             </div>
             ${wrongDetailHtml}
@@ -3127,7 +3479,7 @@
             <div style="font-weight: 800; color: ${ok ? 'var(--neon-green)' : 'var(--neon-yellow)'}; margin-bottom: 5px;">
               ${ok ? '✅ 聽力拼字完全正確！' : '⏭️ 正確拼法如下：'}
             </div>
-            <div style="font-size: 1.2rem; font-weight: 900; font-family: var(--font-mono); color: #fff;">${escHtml(item.word)}</div>
+            <div style="font-size: 1.2rem; font-weight: 900; font-family: var(--font-mono); color: var(--text-main);">${escHtml(item.word)}</div>
             <div style="font-size: 0.92rem; color: var(--text-sub); margin-top: 4px;">${highlightWordInSentence(item.sentence, item.word)}</div>
             <div id="listenSentZh" style="display:none; margin-top: 4px; font-size: 0.84rem; color: var(--text-sub); line-height: 1.45;"></div>
           `;
@@ -3138,7 +3490,7 @@
           void inputEl.offsetWidth;
           inputEl.classList.add('shake');
           feedbackEl.className = 'feedback-box show wrong';
-          feedbackEl.innerHTML = `<div style="color:#ff7a9b; font-weight:700;">❌ 拼寫不太對喔，提示：${escHtml(maskWord(item.word))}（或輸入 1 跳過）</div>`;
+          feedbackEl.innerHTML = `<div style="color:var(--text-danger); font-weight:700;">❌ 拼寫不太對喔，提示：${escHtml(maskWord(item.word))}（或輸入 1 跳過）</div>`;
           inputEl.select();
         }
       }
@@ -3204,7 +3556,7 @@
       box.innerHTML = cats.map(([name, count]) => `
         <div class="vocab-item" style="padding: 10px 12px;">
           <div class="vocab-item-head">
-            <label class="toggle-label" style="flex: 1; min-width: 140px; font-weight: 800; color: #fff; font-size: 0.95rem;">
+            <label class="toggle-label" style="flex: 1; min-width: 140px; font-weight: 800; color: var(--text-main); font-size: 0.95rem;">
               <input type="checkbox" class="scope-chk" value="${escHtml(name)}" />
               <span>📁 ${escHtml(name)}</span>
               <span class="badge">${count} 題</span>
@@ -3601,7 +3953,7 @@
         return `
           <div style="padding: 10px 12px; border-radius: 10px; background: rgba(7, 11, 26, 0.8); border: 1px solid rgba(0, 243, 255, 0.2);">
             <div style="display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 6px;">
-              <strong style="color: #fff;">📁 ${escHtml(name)}</strong>
+              <strong style="color: var(--text-main);">📁 ${escHtml(name)}</strong>
               <span style="font-family: var(--font-mono); color: var(--neon-cyan);">${mCount} / ${count} (${pct}%)</span>
             </div>
             <div class="progress-track" style="margin-bottom:0;">
@@ -3840,7 +4192,8 @@
       const b = state.stats.activeBoss;
       const meta = BOSS_BY_ID[b.id] || BOSS_TYPES[0];
       const tier = RARITY_BY_KEY[b.rarity] || BOSS_RARITIES[0];
-      const nextAtk = calcBossAttack((state.stats.combo || 0) + 1);
+      const isFinalTurn = b.turnsLeft === 1;
+      const nextAtk = calcBossAttack((state.stats.combo || 0) + 1) * (isFinalTurn ? 2 : 1);
 
       const tagEl = document.getElementById('bossRarityTag');
       if (tagEl) {
@@ -3853,11 +4206,14 @@
       if (hpEl) hpEl.textContent = `${Math.max(0, b.hp)}/${b.maxHp}`;
       const turnEl = document.getElementById('bossTurnsText');
       if (turnEl) {
-        turnEl.textContent = `⏳${b.turnsLeft}`;
-        turnEl.style.color = b.turnsLeft <= 2 ? '#ff6b8f' : 'var(--text-sub)';
+        turnEl.textContent = isFinalTurn ? '⏳1 🔥×2' : `⏳${b.turnsLeft}`;
+        turnEl.style.color = b.turnsLeft <= 2 ? 'var(--text-danger)' : 'var(--text-sub)';
       }
       const atkEl = document.getElementById('bossAtkText');
-      if (atkEl) atkEl.textContent = `⚔️${nextAtk}`;
+      if (atkEl) {
+        atkEl.textContent = isFinalTurn ? `⚔️${nextAtk}(×2)` : `⚔️${nextAtk}`;
+        atkEl.style.color = isFinalTurn ? 'var(--neon-pink)' : '';
+      }
 
       const pct = Math.max(0, Math.min(100, Math.round((b.hp / b.maxHp) * 100)));
       const bar = document.getElementById('bossHpBar');
@@ -3891,19 +4247,20 @@
       const b = state.stats.activeBoss;
       const meta = BOSS_BY_ID[b.id] || BOSS_TYPES[0];
       const tier = RARITY_BY_KEY[b.rarity] || BOSS_RARITIES[0];
+      const isFinalTurn = b.turnsLeft === 1;
 
       b.turnsLeft = Math.max(0, (b.turnsLeft || 1) - 1);
 
       if (isCorrect) {
-        const dmg = calcBossAttack(state.stats.combo || 1);
+        const dmg = calcBossAttack(state.stats.combo || 1) * (isFinalTurn ? 2 : 1);
         b.hp = Math.max(0, b.hp - dmg);
         bossFx.hitFlash = 1;
-        bossFx.shake = 12;
-        bossFx.knockY = 18;
+        bossFx.shake = isFinalTurn ? 18 : 12;
+        bossFx.knockY = isFinalTurn ? 24 : 18;
         bossFx.beamLife = 1;
         const pColor = tier.key === 'rainbow' ? `hsl(${(Date.now() / 8) % 360}, 100%, 65%)` : tier.color;
         bossFx.beamColor = pColor;
-        triggerBossParticles(18, pColor, 3.6, `-${dmg}`);
+        triggerBossParticles(isFinalTurn ? 28 : 18, pColor, isFinalTurn ? 4.8 : 3.6, isFinalTurn ? `-${dmg} ×2!` : `-${dmg}`);
 
         if (b.hp <= 0) {
           recordBossCapture(b.id, b.rarity);
@@ -4704,7 +5061,6 @@
 
     function updateCloudUi(statusText = '') {
       const u = cloudState.user;
-      const hudBtn = document.getElementById('btnHudAccount');
       const sumEl = document.getElementById('cloudAccountSummary');
       const outBox = document.getElementById('cloudSignedOutBox');
       const inBox = document.getElementById('cloudSignedInBox');
@@ -4713,11 +5069,6 @@
       const statEl = document.getElementById('cloudSyncStatusText');
 
       if (u && u.uid) {
-        if (hudBtn) {
-          hudBtn.textContent = '☁️';
-          hudBtn.title = `已綁定 Google：${u.email || u.displayName || '已登入'}`;
-          hudBtn.style.color = 'var(--neon-green)';
-        }
         if (sumEl) sumEl.textContent = u.displayName || u.email || '已綁定';
         if (outBox) outBox.style.display = 'none';
         if (inBox) inBox.style.display = 'block';
@@ -4725,11 +5076,6 @@
         if (emailEl) emailEl.textContent = u.email || u.uid;
         if (statEl && statusText) statEl.textContent = statusText;
       } else {
-        if (hudBtn) {
-          hudBtn.textContent = '👤 登入';
-          hudBtn.title = '登入 Google 帳號跨裝置同步';
-          hudBtn.style.color = '';
-        }
         if (sumEl) sumEl.textContent = '未綁定';
         if (outBox) outBox.style.display = 'block';
         if (inBox) inBox.style.display = 'none';
@@ -5112,51 +5458,8 @@
       return baseHtml;
     }
 
-    function updateCodeMeta() {
-      const area = document.getElementById('codeEditorArea');
-      if (!area) return;
-      const val = area.value;
-      const lines = val ? val.split('\n').length : 0;
-      const kb = (new Blob([val]).size / 1024).toFixed(1);
-      document.getElementById('codeMetaBadge').textContent = `${lines} 行 / ${kb} KB`;
-    }
-
-    function ensureCodeEditorLoaded() {
-      const area = document.getElementById('codeEditorArea');
-      if (!editorLoaded && area) {
-        area.value = INITIAL_HTML_SNAPSHOT;
-        editorLoaded = true;
-        updateCodeMeta();
-      }
-    }
-
-    function applyEditedCodeAndReload() {
-      ensureCodeEditorLoaded();
-      const code = document.getElementById('codeEditorArea').value;
-      if (!code.trim() || !/<html/i.test(code)) {
-        showToast('⚠️ 程式碼似乎不完整（缺少 <html> 標籤），已取消套用', 'error');
-        return;
-      }
-      if (!confirm('確定要套用修改後的原始碼並立即重載 App 嗎？\n（若程式碼有語法錯誤，重新整理瀏覽器即可還原原檔）')) return;
-      try {
-        if (typeof window.__CYBER_VOCAB_CLEANUP__ === 'function') {
-          window.__CYBER_VOCAB_CLEANUP__();
-        }
-        document.open();
-        document.write(code);
-        document.close();
-      } catch (err) {
-        alert('套用程式碼發生錯誤：' + err.message);
-      }
-    }
-
-    function downloadAppHtml(fromEditor = true) {
-      ensureCodeEditorLoaded();
-      let code = fromEditor ? document.getElementById('codeEditorArea').value : INITIAL_HTML_SNAPSHOT;
-      const embedVocab = fromEditor ? document.getElementById('chkEmbedVocabOnDownload').checked : true;
-      if (embedVocab) {
-        code = buildVocabEmbeddedSource(code);
-      }
+    function downloadAppHtml() {
+      const code = buildVocabEmbeddedSource(INITIAL_HTML_SNAPSHOT);
       downloadFile('cyber-vocab-trainer.html', code, 'text/html;charset=utf-8');
       showToast('📥 已開始下載獨立離線 App (cyber-vocab-trainer.html)！', 'success');
     }
@@ -5197,19 +5500,7 @@
         btn.onclick = () => switchTab(btn.dataset.tab);
       });
 
-      // Header & Settings Actions
-      const quickSetBtn = document.getElementById('btnQuickSettings');
-      if (quickSetBtn) quickSetBtn.onclick = () => switchTab('settings');
-
-      const hudAccBtn = document.getElementById('btnHudAccount');
-      if (hudAccBtn) {
-        hudAccBtn.onclick = () => {
-          switchTab('settings');
-          const d = document.getElementById('cloudAccountDetails');
-          if (d) d.open = true;
-        };
-      }
-
+      // Settings Cloud Account Actions
       const btnGSignIn = document.getElementById('btnGoogleSignIn');
       if (btnGSignIn) btnGSignIn.onclick = triggerGoogleSignIn;
       const btnGSignOut = document.getElementById('btnGoogleSignOut');
@@ -5366,13 +5657,6 @@
         reader.readAsText(f, 'utf-8');
         fullBackupInput.value = '';
       };
-
-      const codeDetails = document.getElementById('codeEditorDetails');
-      if (codeDetails) {
-        codeDetails.addEventListener('toggle', () => {
-          if (codeDetails.open) ensureCodeEditorLoaded();
-        });
-      }
 
       // Install / Download Mobile App Modal (or Native Android OTA Update)
       const installModal = document.getElementById('installModal');
@@ -5649,71 +5933,6 @@
         populateCategoryDropdowns();
         renderStatsDashboard();
         showToast('🧹 戰績已重設');
-      };
-
-      // Code Editor Events
-      const codeArea = document.getElementById('codeEditorArea');
-      codeArea.addEventListener('input', updateCodeMeta);
-      codeArea.addEventListener('keydown', (e) => {
-        if (e.key === 'Tab') {
-          e.preventDefault();
-          const start = codeArea.selectionStart;
-          const end = codeArea.selectionEnd;
-          codeArea.value = codeArea.value.substring(0, start) + '  ' + codeArea.value.substring(end);
-          codeArea.selectionStart = codeArea.selectionEnd = start + 2;
-          updateCodeMeta();
-        }
-      });
-
-      document.getElementById('chkCodeWrap').onchange = (e) => {
-        codeArea.classList.toggle('wrap-on', e.target.checked);
-      };
-
-      document.getElementById('btnCodeFindNext').onclick = () => {
-        ensureCodeEditorLoaded();
-        const q = document.getElementById('codeSearchInput').value;
-        if (!q) return;
-        const val = codeArea.value;
-        let idx = val.toLowerCase().indexOf(q.toLowerCase(), state.codeSearchPos);
-        if (idx === -1) idx = val.toLowerCase().indexOf(q.toLowerCase(), 0);
-        if (idx === -1) {
-          showToast('找不到關鍵字：' + q, 'warn');
-          return;
-        }
-        state.codeSearchPos = idx + q.length;
-        codeArea.focus();
-        codeArea.setSelectionRange(idx, idx + q.length);
-        const lineNum = val.slice(0, idx).split('\n').length;
-        codeArea.scrollTop = Math.max(0, (lineNum - 5) * 19.5);
-      };
-
-      document.getElementById('btnApplyCode').onclick = applyEditedCodeAndReload;
-      document.getElementById('btnDownloadCode').onclick = () => downloadAppHtml(true);
-
-      document.getElementById('btnSyncVocabToCode').onclick = () => {
-        ensureCodeEditorLoaded();
-        codeArea.value = buildVocabEmbeddedSource(codeArea.value);
-        updateCodeMeta();
-        showToast('🔄 已將最新題庫寫入編輯器原始碼！', 'success');
-      };
-
-      document.getElementById('btnCopyCode').onclick = async () => {
-        ensureCodeEditorLoaded();
-        try {
-          await navigator.clipboard.writeText(codeArea.value);
-          showToast('📋 已複製完整 HTML 原始碼！', 'success');
-        } catch (_) {
-          codeArea.select();
-          document.execCommand('copy');
-          showToast('📋 已複製完整 HTML 原始碼！', 'success');
-        }
-      };
-
-      document.getElementById('btnRestoreCode').onclick = () => {
-        if (!confirm('確定要還原編輯器內的原始碼嗎？未下載的修改將遺失。')) return;
-        codeArea.value = INITIAL_HTML_SNAPSHOT;
-        updateCodeMeta();
-        showToast('↺ 已還原原始碼');
       };
 
       // Register cleanup hook for hot reload
