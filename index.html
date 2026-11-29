@@ -4937,7 +4937,7 @@
         });
       }
       bossFx.rings.push({ x: cx, y: cy, r: 22, maxR: Math.min(canvas.width, canvas.height) * 0.38, life: 1, color });
-      if (dmgText) {
+      if (dmgText && !(state.stats && state.stats.masterUi)) {
         bossFx.floats.push({
           x: cx + (Math.random() - 0.5) * 36,
           y: cy - 28,
@@ -6790,7 +6790,13 @@
           state.stats.masterUi = e.target.checked;
           applyVisualSettings();
           saveStats();
-          showToast(e.target.checked ? '⚡ 已切換至大師介面（無註解）' : '已恢復標準介面', 'success');
+          if (e.target.checked) {
+            const tw = document.getElementById('toastWrap');
+            if (tw) tw.innerHTML = '';
+            bossFx.floats.length = 0;
+          } else {
+            showToast('已恢復標準介面', 'success');
+          }
         };
       }
 
