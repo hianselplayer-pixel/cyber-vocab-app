@@ -457,6 +457,9 @@
     body.theme-light .dropzone { background: rgba(255, 255, 255, 0.65); }
 
     body.no-fx::before, body.no-fx::after { display: none; }
+    body.master-ui .setting-row-desc,
+    body.master-ui .ui-note { display: none !important; }
+    body.master-ui .setting-row { padding: 7px 10px; }
 
     * {
       box-sizing: border-box;
@@ -1942,23 +1945,21 @@
 
           <!-- 折疊子項：批量匯入與範本 -->
           <details class="settings-details pink-accent" style="margin-bottom: 8px;">
-            <summary class="settings-summary" style="padding: 8px 11px; font-size: 0.88rem; color: var(--neon-pink);">📥 批量匯入與範本下載 (英文單字 / 全科4選1)</summary>
+            <summary class="settings-summary" style="padding: 8px 11px; font-size: 0.88rem; color: var(--neon-pink);">📥 批量匯入與範本下載</summary>
             <div class="settings-body" style="padding: 9px;">
               <div class="field-row">
-                <button class="btn btn-sm btn-green" id="btnDownloadCsvTpl">📥 單字 CSV 範本</button>
                 <button class="btn btn-sm btn-primary" id="btnDownloadJsonTpl">📥 單字 JSON 範本</button>
-                <button class="btn btn-sm btn-yellow" id="btnDownloadMcqCsvTpl">📥 全科4選1 CSV</button>
-                <button class="btn btn-sm btn-pink" id="btnDownloadMcqJsonTpl">📥 全科4選1 JSON</button>
+                <button class="btn btn-sm btn-pink" id="btnDownloadMcqJsonTpl">📥 全科4選1 JSON 範本</button>
               </div>
 
               <div class="dropzone" id="fileDropzone" style="padding: 12px 10px;">
                 <div style="font-weight: 800; color: var(--neon-cyan); font-size: 0.9rem;">📂 點擊上傳 .csv / .json / .txt 檔案</div>
-                <div style="font-size: 0.78rem; color: var(--text-sub); margin-top: 2px;">自動識別英文單字或全科 4 選 1 題型並累計匯入</div>
+                <div class="ui-note" style="font-size: 0.78rem; color: var(--text-sub); margin-top: 2px;">自動識別英文單字或全科 4 選 1 題型並累計匯入</div>
                 <input type="file" id="fileImportInput" accept=".csv,.json,.txt,text/plain,application/json,text/csv" style="display: none;" />
               </div>
 
               <div class="field-row" style="justify-content: space-between;">
-                <span style="font-size: 0.78rem; color: var(--text-sub);">
+                <span class="ui-note" style="font-size: 0.78rem; color: var(--text-sub);">
                   單字：<code style="color: var(--neon-yellow);">字 | 中文 | 例句 | 範圍</code><br/>
                   全科：<code style="color: var(--neon-cyan);">題目 | 選項A | 選項B | 選項C | 選項D | 正解(A-D) | 詳解 | 科目</code>
                 </span>
@@ -2007,7 +2008,7 @@
           </div>
 
           <div class="field-row" style="margin-bottom: 10px; justify-content: space-between;">
-            <span style="font-size: 0.82rem; color: var(--text-sub);">勾選多個範圍即可一次刪除，或單獨改名／刪除：</span>
+            <span class="ui-note" style="font-size: 0.82rem; color: var(--text-sub);">勾選多個範圍即可一次刪除，或單獨改名／刪除：</span>
             <button class="btn btn-sm btn-danger" id="btnBatchDeleteScopes" disabled>🗑️ 一次刪除所選範圍 (0)</button>
           </div>
 
@@ -2040,7 +2041,7 @@
           <div id="lbMyAvatarSlot" style="display:inline-flex; align-items:center; cursor:pointer;" title="點擊更換 BOSS 頭像"></div>
           <div style="min-width: 0; flex: 1;">
             <div style="font-size: 0.84rem; font-weight: 800; color: var(--text-main);" id="lbMySummary">載入排名中...</div>
-            <div style="font-size: 0.74rem; color: var(--text-sub);" id="lbStatusNote">✨ 戰績自動同步上榜・名稱可至「⚙️ 設定」修改</div>
+            <div class="ui-note" style="font-size: 0.74rem; color: var(--text-sub);" id="lbStatusNote">✨ 戰績自動同步上榜・名稱可至「⚙️ 設定」修改</div>
           </div>
           <button class="btn btn-sm btn-primary" id="btnLbGoLogin" style="display:none;">👤 前往登入</button>
         </div>
@@ -2069,7 +2070,7 @@
             <button class="btn btn-sm btn-ghost" data-rarity="red">🔴紅</button>
             <button class="btn btn-sm btn-ghost" data-rarity="rainbow">🌈彩虹</button>
           </div>
-          <div style="font-size: 0.78rem; color: var(--text-sub);">
+          <div class="ui-note" style="font-size: 0.78rem; color: var(--text-sub);">
             打對單字即攻擊幾何 BOSS（最後 1 回合雙倍傷害！）。機率：白 68%・藍 22%・紫 7.5%・金 2%・紅 0.48%・🌈彩虹 0.02%。解鎖後可點「👤 設為頭像」裝備，點擊卡片上的彩色圓點可切換不同已解鎖稀有度邊框！
           </div>
           <div class="boss-codex-grid" id="bossCodexGrid"></div>
@@ -2113,7 +2114,7 @@
               ⚠️ 您目前執行的是舊版 APK（僅熱更新了介面，尚未包含原生 Google 登入模組）。請先下載安裝最新 v3.0.1 APK：<br/>
               <a href="https://github.com/hianselplayer-pixel/cyber-vocab-app/releases/latest/download/CyberVocab.apk" target="_blank" style="color: var(--neon-cyan); font-weight: 800; word-break: break-all;">📥 點此下載新版 CyberVocab.apk</a>
             </div>
-            <div style="font-size: 0.82rem; color: var(--text-sub); margin-bottom: 8px;">
+            <div class="ui-note" style="font-size: 0.82rem; color: var(--text-sub); margin-bottom: 8px;">
               登入後跨裝置自動合併同步：題庫、68 種 BOSS 圖鑑、XP 與答題進度。
             </div>
             <button class="btn btn-primary" id="btnGoogleSignIn" style="width: 100%; margin-bottom: 8px;">🔵 使用 Google 帳號一鍵登入</button>
@@ -2144,8 +2145,8 @@
             <div class="setting-row" style="margin-bottom: 8px;">
               <div>
                 <div class="setting-row-title" id="cloudUserName">Google 使用者</div>
-                <div class="setting-row-desc" id="cloudUserEmail">user@gmail.com</div>
-                <div class="setting-row-desc" id="cloudSyncStatusText" style="color: var(--neon-cyan); margin-top: 2px;">☁️ 雲端同步已就緒</div>
+                <div style="font-size: 0.78rem; color: var(--text-sub);" id="cloudUserEmail">user@gmail.com</div>
+                <div style="font-size: 0.78rem; color: var(--neon-cyan); margin-top: 2px;" id="cloudSyncStatusText">☁️ 雲端同步已就緒</div>
               </div>
               <span class="badge green">已綁定</span>
             </div>
@@ -2335,6 +2336,22 @@
           </div>
         </div>
       </details>
+
+      <!-- 4. 大師介面：獨立極簡無註解設定子項 -->
+      <details class="settings-details pink-accent">
+        <summary class="settings-summary" style="color: var(--neon-yellow);">⚡ 大師介面</summary>
+        <div class="settings-body">
+          <div class="setting-row">
+            <div>
+              <div class="setting-row-title">大師介面（刪除所有註解）</div>
+              <div class="setting-row-desc">隱藏全站說明與提示註解文字，呈現純粹極簡操作介面</div>
+            </div>
+            <label class="toggle-label">
+              <input type="checkbox" id="setMasterUi" /> 開啟
+            </label>
+          </div>
+        </div>
+      </details>
     </section>
   </div>
 
@@ -2374,7 +2391,7 @@
           <input type="text" id="inputMeaning" class="input" placeholder="例如：(n.) 能力；才能" />
         </div>
         <div class="form-group">
-          <label class="form-label" for="inputSentence">英文例句 *（建議包含該單字以利克漏字挖空）</label>
+          <label class="form-label" for="inputSentence">英文例句 *<span class="ui-note">（建議包含該單字以利克漏字挖空）</span></label>
           <textarea id="inputSentence" class="textarea" style="min-height: 76px;" placeholder="例如：She has the ability to solve complex problems quickly."></textarea>
         </div>
       </div>
@@ -2382,7 +2399,7 @@
       <!-- General Subject 4-Choice MCQ Fields -->
       <div id="modalMcqFields" style="display: none;">
         <div class="form-group">
-          <label class="form-label" for="inputMcqQuestion">題目內容 *（適用國文、歷史、生物、數理、證照等任何科目）</label>
+          <label class="form-label" for="inputMcqQuestion">題目內容 *<span class="ui-note">（適用國文、歷史、生物、數理、證照等任何科目）</span></label>
           <textarea id="inputMcqQuestion" class="textarea" style="min-height: 68px; font-family: var(--font-sans);" placeholder="例如：下列哪一個胞器被稱為「細胞的發電廠」？"></textarea>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px;">
@@ -2406,14 +2423,14 @@
         <div class="form-group">
           <label class="form-label" for="inputMcqAns">正確答案 *</label>
           <select id="inputMcqAns" class="select">
-            <option value="0">A（選項 A 為正解）</option>
-            <option value="1">B（選項 B 為正解）</option>
-            <option value="2">C（選項 C 為正解）</option>
-            <option value="3">D（選項 D 為正解）</option>
+            <option value="0">A</option>
+            <option value="1">B</option>
+            <option value="2">C</option>
+            <option value="3">D</option>
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label" for="inputMcqExplain">詳解／補充筆記（選填，答題後與閃卡背面顯示）</label>
+          <label class="form-label" for="inputMcqExplain">詳解／補充筆記<span class="ui-note">（選填，答題後與閃卡背面顯示）</span></label>
           <textarea id="inputMcqExplain" class="textarea" style="min-height: 62px; font-family: var(--font-sans);" placeholder="例如：粒線體負責進行有氧呼吸產生 ATP 能量。"></textarea>
         </div>
       </div>
@@ -3098,6 +3115,7 @@
       if (metaTheme) metaTheme.setAttribute('content', LIGHT_THEME_COLORS[theme] || '#05060f');
       document.body.classList.toggle('no-fx', state.stats.fxOn === false);
       document.body.classList.toggle('no-boss', state.stats.bossEnabled === false);
+      document.body.classList.toggle('master-ui', !!state.stats.masterUi);
       state.quiz.autoNextChoice = !!state.stats.autoNextChoice;
     }
 
@@ -3125,6 +3143,8 @@
       if (elAutoNext) elAutoNext.checked = !!state.stats.autoNextChoice;
       const elAutoTrans = document.getElementById('setAutoTranslate');
       if (elAutoTrans) elAutoTrans.checked = state.stats.autoTranslate !== false;
+      const elMasterUi = document.getElementById('setMasterUi');
+      if (elMasterUi) elMasterUi.checked = !!state.stats.masterUi;
       const elLbName = document.getElementById('setLeaderboardName');
       if (elLbName) {
         elLbName.value = state.stats.leaderboardName || (cloudState.user ? (cloudState.user.displayName || (cloudState.user.email ? cloudState.user.email.split('@')[0] : '')) : '');
@@ -3830,7 +3850,7 @@
                 </div>
               </div>
               ${frontBodyHtml}
-              <div style="font-size: 11.5px; color: var(--text-sub); font-family: var(--font-mono);">
+              <div class="ui-note" style="font-size: 11.5px; color: var(--text-sub); font-family: var(--font-mono);">
                 👆 點擊卡片翻面查看${isMcq ? '正確答案與解析' : '中文翻譯與例句'}（支援左右滑動）
               </div>
             </div>
@@ -6594,6 +6614,16 @@
         };
       }
 
+      const setMasterUiEl = document.getElementById('setMasterUi');
+      if (setMasterUiEl) {
+        setMasterUiEl.onchange = (e) => {
+          state.stats.masterUi = e.target.checked;
+          applyVisualSettings();
+          saveStats();
+          showToast(e.target.checked ? '⚡ 已切換至大師介面（無註解）' : '已恢復標準介面', 'success');
+        };
+      }
+
       // Full Backup Export / Import (Cumulative!)
       document.getElementById('btnExportFullBackup').onclick = () => {
         const payload = {
@@ -6833,13 +6863,7 @@
         showToast(`📤 已匯出 ${list.length} 筆 JSON`, 'success');
       };
 
-      // Import & Templates
-      document.getElementById('btnDownloadCsvTpl').onclick = () => {
-        const tpl = '\uFEFFword,meaning,sentence,category\nexample,(n.) 範例,"This is a simple example sentence.",我的自訂範圍\n';
-        downloadFile('vocab-template.csv', tpl, 'text/csv;charset=utf-8');
-        showToast('📥 已下載英文單字 CSV 範本', 'success');
-      };
-
+      // Import & JSON Templates (CSV upload remains fully supported!)
       document.getElementById('btnDownloadJsonTpl').onclick = () => {
         const tpl = JSON.stringify([
           { word: "example", meaning: "(n.) 範例", sentence: "This is a simple example sentence.", category: "我的自訂範圍" },
@@ -6847,15 +6871,6 @@
         ], null, 2);
         downloadFile('vocab-template.json', tpl, 'application/json;charset=utf-8');
         showToast('📥 已下載英文單字 JSON 範本', 'success');
-      };
-
-      const btnMcqCsvTpl = document.getElementById('btnDownloadMcqCsvTpl');
-      if (btnMcqCsvTpl) btnMcqCsvTpl.onclick = () => {
-        const tpl = '\uFEFFtype,question,optA,optB,optC,optD,answer,explanation,category\n' +
-          'mcq,"下列哪一個胞器被稱為「細胞的發電廠」？",粒線體,葉綠體,高基氏體,核糖體,A,"粒線體負責進行有氧呼吸產生 ATP 能量。",自然生物\n' +
-          'mcq,"台灣海拔最高的山峰是哪一座？",雪山,玉山,大霸尖山,合歡山,B,"玉山主峰海拔 3,952 公尺，為台灣與東北亞最高峰。",台灣地理\n';
-        downloadFile('subject-mcq-template.csv', tpl, 'text/csv;charset=utf-8');
-        showToast('📥 已下載全科 4 選 1 CSV 範本', 'success');
       };
 
       const btnMcqJsonTpl = document.getElementById('btnDownloadMcqJsonTpl');
