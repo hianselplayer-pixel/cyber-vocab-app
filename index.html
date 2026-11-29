@@ -1932,35 +1932,43 @@
         <div class="cyber-card">
           <div class="section-title">
             <span>✏️ 編輯題目 (<span id="manageCount">0</span> 筆)</span>
-            <button class="btn btn-sm btn-primary" id="btnAddWord">➕ 新增單字</button>
+            <button class="btn btn-sm btn-primary" id="btnAddWord">➕ 新增題目</button>
           </div>
 
           <div class="field-row" style="margin-bottom: 8px;">
-            <input type="search" id="manageSearch" class="input" placeholder="🔍 搜尋單字、中文或例句..." style="flex: 2; min-width: 160px;" />
+            <input type="search" id="manageSearch" class="input" placeholder="🔍 搜尋單字、題目、選項或解析..." style="flex: 2; min-width: 160px;" />
             <select id="manageCategoryFilter" class="select" style="flex: 1; min-width: 130px;"></select>
           </div>
 
           <!-- 折疊子項：批量匯入與範本 -->
           <details class="settings-details pink-accent" style="margin-bottom: 8px;">
-            <summary class="settings-summary" style="padding: 8px 11px; font-size: 0.88rem; color: var(--neon-pink);">📥 批量匯入與範本下載 (CSV / JSON / 貼上)</summary>
+            <summary class="settings-summary" style="padding: 8px 11px; font-size: 0.88rem; color: var(--neon-pink);">📥 批量匯入與範本下載 (英文單字 / 全科4選1)</summary>
             <div class="settings-body" style="padding: 9px;">
               <div class="field-row">
-                <button class="btn btn-sm btn-green" id="btnDownloadCsvTpl">📥 CSV 空白範本</button>
-                <button class="btn btn-sm btn-primary" id="btnDownloadJsonTpl">📥 JSON 空白範本</button>
+                <button class="btn btn-sm btn-green" id="btnDownloadCsvTpl">📥 單字 CSV 範本</button>
+                <button class="btn btn-sm btn-primary" id="btnDownloadJsonTpl">📥 單字 JSON 範本</button>
+                <button class="btn btn-sm btn-yellow" id="btnDownloadMcqCsvTpl">📥 全科4選1 CSV</button>
+                <button class="btn btn-sm btn-pink" id="btnDownloadMcqJsonTpl">📥 全科4選1 JSON</button>
               </div>
 
               <div class="dropzone" id="fileDropzone" style="padding: 12px 10px;">
                 <div style="font-weight: 800; color: var(--neon-cyan); font-size: 0.9rem;">📂 點擊上傳 .csv / .json / .txt 檔案</div>
-                <div style="font-size: 0.78rem; color: var(--text-sub); margin-top: 2px;">自動累計匯入，原有題庫不會消失</div>
+                <div style="font-size: 0.78rem; color: var(--text-sub); margin-top: 2px;">自動識別英文單字或全科 4 選 1 題型並累計匯入</div>
                 <input type="file" id="fileImportInput" accept=".csv,.json,.txt,text/plain,application/json,text/csv" style="display: none;" />
               </div>
 
               <div class="field-row" style="justify-content: space-between;">
-                <span style="font-size: 0.8rem; color: var(--text-sub);">貼上格式：<code style="color: var(--neon-yellow);">單字 | 中文 | 例句 | 範圍</code></span>
-                <button class="btn btn-sm btn-ghost" id="btnFillPasteDemo">✨ 範例</button>
+                <span style="font-size: 0.78rem; color: var(--text-sub);">
+                  單字：<code style="color: var(--neon-yellow);">字 | 中文 | 例句 | 範圍</code><br/>
+                  全科：<code style="color: var(--neon-cyan);">題目 | 選項A | 選項B | 選項C | 選項D | 正解(A-D) | 詳解 | 科目</code>
+                </span>
+                <div class="field-row" style="gap: 4px;">
+                  <button class="btn btn-sm btn-ghost" id="btnFillPasteDemo">✨ 單字範例</button>
+                  <button class="btn btn-sm btn-ghost" id="btnFillMcqDemo">📝 全科範例</button>
+                </div>
               </div>
-              <input type="text" id="pasteDefaultCat" class="input" value="自訂特訓單字" placeholder="未指定範圍時的預設分類名稱" />
-              <textarea id="batchPasteArea" class="textarea" placeholder="quantum | (n.) 量子 | Scientists are building a quantum computer. | 科技進階&#10;resilient | (adj.) 有韌性的 | She stayed resilient during the crisis. | 核心進階"></textarea>
+              <input type="text" id="pasteDefaultCat" class="input" value="自訂特訓單字" placeholder="未指定範圍／科目時的預設名稱" />
+              <textarea id="batchPasteArea" class="textarea" placeholder="英文單字：quantum | (n.) 量子 | Scientists build quantum computers. | 科技&#10;全科4選1：台灣最高峰是哪一座？ | 玉山 | 雪山 | 阿里山 | 合歡山 | A | 玉山主峰海拔3952公尺 | 台灣地理"></textarea>
               <div class="field-row" style="justify-content: space-between;">
                 <label class="toggle-label">
                   <input type="checkbox" id="chkOverwriteDup" checked />
@@ -2340,34 +2348,84 @@
     </div>
   </nav>
 
-  <!-- Modal: Add / Edit Word -->
+  <!-- Modal: Add / Edit Word or General Subject MCQ -->
   <div class="modal-backdrop" id="wordModal">
     <div class="modal-box">
       <div class="modal-head">
-        <h3 id="wordModalTitle">➕ 新增單字</h3>
+        <h3 id="wordModalTitle">➕ 新增題目</h3>
         <button class="btn btn-sm btn-ghost" id="btnCloseWordModal">✕</button>
       </div>
       <input type="hidden" id="editWordId" />
-      <div class="form-group">
-        <label class="form-label" for="inputWord">英文單字 *</label>
-        <input type="text" id="inputWord" class="input" placeholder="例如：ability" />
+      <input type="hidden" id="editItemType" value="vocab" />
+
+      <div class="mode-pills" id="modalTypePills" style="grid-template-columns: 1fr 1fr; margin-bottom: 12px;">
+        <button type="button" class="mode-pill active" data-type="vocab">🔤 英文單字 (4模式)</button>
+        <button type="button" class="mode-pill" data-type="mcq">📝 全科 4 選 1 (僅選擇/閃卡)</button>
       </div>
-      <div class="form-group">
-        <label class="form-label" for="inputMeaning">中文翻譯 *</label>
-        <input type="text" id="inputMeaning" class="input" placeholder="例如：(n.) 能力；才能" />
+
+      <!-- Vocab Fields -->
+      <div id="modalVocabFields">
+        <div class="form-group">
+          <label class="form-label" for="inputWord">英文單字 *</label>
+          <input type="text" id="inputWord" class="input" placeholder="例如：ability" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="inputMeaning">中文翻譯 *</label>
+          <input type="text" id="inputMeaning" class="input" placeholder="例如：(n.) 能力；才能" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="inputSentence">英文例句 *（建議包含該單字以利克漏字挖空）</label>
+          <textarea id="inputSentence" class="textarea" style="min-height: 76px;" placeholder="例如：She has the ability to solve complex problems quickly."></textarea>
+        </div>
       </div>
-      <div class="form-group">
-        <label class="form-label" for="inputSentence">英文例句 *（建議包含該單字以利克漏字挖空）</label>
-        <textarea id="inputSentence" class="textarea" style="min-height: 80px;" placeholder="例如：She has the ability to solve complex problems quickly."></textarea>
+
+      <!-- General Subject 4-Choice MCQ Fields -->
+      <div id="modalMcqFields" style="display: none;">
+        <div class="form-group">
+          <label class="form-label" for="inputMcqQuestion">題目內容 *（適用國文、歷史、生物、數理、證照等任何科目）</label>
+          <textarea id="inputMcqQuestion" class="textarea" style="min-height: 68px; font-family: var(--font-sans);" placeholder="例如：下列哪一個胞器被稱為「細胞的發電廠」？"></textarea>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px;">
+          <div>
+            <label class="form-label" for="inputMcqOptA">選項 A *</label>
+            <input type="text" id="inputMcqOptA" class="input" placeholder="選項 A 內容" />
+          </div>
+          <div>
+            <label class="form-label" for="inputMcqOptB">選項 B *</label>
+            <input type="text" id="inputMcqOptB" class="input" placeholder="選項 B 內容" />
+          </div>
+          <div>
+            <label class="form-label" for="inputMcqOptC">選項 C *</label>
+            <input type="text" id="inputMcqOptC" class="input" placeholder="選項 C 內容" />
+          </div>
+          <div>
+            <label class="form-label" for="inputMcqOptD">選項 D *</label>
+            <input type="text" id="inputMcqOptD" class="input" placeholder="選項 D 內容" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="inputMcqAns">正確答案 *</label>
+          <select id="inputMcqAns" class="select">
+            <option value="0">A（選項 A 為正解）</option>
+            <option value="1">B（選項 B 為正解）</option>
+            <option value="2">C（選項 C 為正解）</option>
+            <option value="3">D（選項 D 為正解）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="inputMcqExplain">詳解／補充筆記（選填，答題後與閃卡背面顯示）</label>
+          <textarea id="inputMcqExplain" class="textarea" style="min-height: 62px; font-family: var(--font-sans);" placeholder="例如：粒線體負責進行有氧呼吸產生 ATP 能量。"></textarea>
+        </div>
       </div>
+
       <div class="form-group">
-        <label class="form-label" for="inputCategory">範圍分類 *</label>
-        <input type="text" id="inputCategory" class="input" list="categoryDatalist" placeholder="例如：核心單字 1-107" />
+        <label class="form-label" for="inputCategory">科目／範圍分類 *</label>
+        <input type="text" id="inputCategory" class="input" list="categoryDatalist" placeholder="例如：核心單字 1-107、高中生物、台灣歷史" />
         <datalist id="categoryDatalist"></datalist>
       </div>
       <div class="field-row" style="justify-content: flex-end; margin-top: 14px;">
         <button class="btn btn-ghost" id="btnCancelWordModal">取消</button>
-        <button class="btn btn-primary" id="btnSaveWord">💾 儲存單字</button>
+        <button class="btn btn-primary" id="btnSaveWord">💾 儲存題目</button>
       </div>
     </div>
   </div>
@@ -2866,6 +2924,66 @@
     // ==================== PERSISTENCE (CUMULATIVE MERGE) ====================
     let newlyMergedCount = 0;
 
+    function isMcqItem(item) {
+      return !!(item && item.type === 'mcq' && Array.isArray(item.options) && item.options.length >= 2);
+    }
+
+    function parseAnswerIndex(ansVal, options) {
+      const s = String(ansVal ?? '').trim();
+      const up = s.toUpperCase();
+      if (up === 'A' || up === '1') return 0;
+      if (up === 'B' || up === '2') return 1;
+      if (up === 'C' || up === '3') return 2;
+      if (up === 'D' || up === '4') return 3;
+      const idx = Array.isArray(options)
+        ? options.findIndex(o => String(o).trim().toLowerCase() === s.toLowerCase())
+        : -1;
+      return idx >= 0 ? idx : 0;
+    }
+
+    function normalizeDeckItem(raw, fallbackCat = '未分類') {
+      if (!raw || typeof raw !== 'object') return null;
+      const category = String(raw.category || raw.scope || raw['範圍'] || raw['科目'] || fallbackCat).trim() || fallbackCat;
+      const hasMcq = raw.type === 'mcq' || Array.isArray(raw.options) || (raw.optA !== undefined && raw.optB !== undefined);
+      if (hasMcq) {
+        const q = String(raw.question || raw.word || raw['題目'] || '').trim();
+        const optsRaw = Array.isArray(raw.options)
+          ? raw.options
+          : [raw.optA, raw.optB, raw.optC, raw.optD];
+        const opts = optsRaw.map(o => String(o ?? '').trim()).filter(Boolean);
+        if (!q || opts.length < 2) return null;
+        while (opts.length < 4) opts.push('—');
+        const finalOpts = opts.slice(0, 4);
+        const answerIdx = (typeof raw.answerIdx === 'number' && raw.answerIdx >= 0 && raw.answerIdx < finalOpts.length)
+          ? Math.floor(raw.answerIdx)
+          : parseAnswerIndex(raw.answer ?? raw['答案'] ?? raw['正解'] ?? raw.meaning ?? 'A', finalOpts);
+        const meaning = finalOpts[answerIdx] || finalOpts[0];
+        const sentence = String(raw.explanation ?? raw.sentence ?? raw['詳解'] ?? raw['解析'] ?? '').trim();
+        return {
+          id: raw.id || uid(),
+          type: 'mcq',
+          word: q,
+          meaning,
+          sentence,
+          options: finalOpts,
+          answerIdx,
+          category
+        };
+      }
+      const word = String(raw.word || raw['單字'] || '').trim();
+      const meaning = String(raw.meaning || raw.translation || raw['中文'] || '').trim();
+      const sentence = String(raw.sentence || raw.example || raw['例句'] || '').trim();
+      if (!word) return null;
+      return {
+        id: raw.id || uid(),
+        type: 'vocab',
+        word,
+        meaning,
+        sentence,
+        category
+      };
+    }
+
     function loadData() {
       try {
         const rawStats = localStorage.getItem(STORAGE_KEY_STATS);
@@ -2901,13 +3019,7 @@
           const parsed = JSON.parse(rawVocab);
           if (Array.isArray(parsed) && parsed.length > 0) {
             hasSaved = true;
-            state.vocab = parsed.map(item => ({
-              id: item.id || uid(),
-              word: String(item.word || '').trim(),
-              meaning: String(item.meaning || '').trim(),
-              sentence: String(item.sentence || '').trim(),
-              category: String(item.category || '未分類').trim()
-            })).filter(i => i.word);
+            state.vocab = parsed.map(item => normalizeDeckItem(item, '未分類')).filter(Boolean);
           }
         }
       } catch (_) {}
@@ -3120,6 +3232,43 @@
       return state.vocab.filter(v => v.category === catKey);
     }
 
+    function syncModePillsForCategory(catKey) {
+      const raw = getFilteredDeck(catKey);
+      const hasMcq = raw.some(isMcqItem);
+      const hasVocab = raw.some(v => !isMcqItem(v));
+      const pureMcq = hasMcq && !hasVocab;
+
+      const pillsWrap = document.getElementById('modePills');
+      const clozePill = pillsWrap && pillsWrap.querySelector('[data-mode="cloze"]');
+      const listenPill = pillsWrap && pillsWrap.querySelector('[data-mode="listen"]');
+      const mcDirBtn = document.getElementById('btnToggleMcDirDrawer');
+      const accBtn = document.getElementById('btnAccentToggle');
+
+      if (clozePill) clozePill.style.display = pureMcq ? 'none' : '';
+      if (listenPill) listenPill.style.display = pureMcq ? 'none' : '';
+      if (pillsWrap) pillsWrap.style.gridTemplateColumns = pureMcq ? 'repeat(2, 1fr)' : '';
+      if (mcDirBtn) mcDirBtn.style.display = pureMcq ? 'none' : '';
+      if (accBtn) accBtn.style.display = pureMcq ? 'none' : '';
+
+      if (pureMcq && (state.quiz.mode === 'cloze' || state.quiz.mode === 'listen')) {
+        state.quiz.mode = 'choice';
+      }
+      if (pillsWrap) {
+        pillsWrap.querySelectorAll('.mode-pill').forEach(p => {
+          p.classList.toggle('active', p.dataset.mode === state.quiz.mode);
+        });
+      }
+      return { raw, pureMcq, hasMcq, hasVocab };
+    }
+
+    function getModeFilteredDeck(catKey) {
+      const info = syncModePillsForCategory(catKey);
+      if (state.quiz.mode === 'cloze' || state.quiz.mode === 'listen') {
+        return info.raw.filter(v => !isMcqItem(v));
+      }
+      return info.raw;
+    }
+
     function saveQuizSession() {
       try {
         const payload = {
@@ -3169,7 +3318,7 @@
           }
         }
 
-        const available = getFilteredDeck(state.quiz.category);
+        const available = getModeFilteredDeck(state.quiz.category);
         if (Array.isArray(saved.deckWords) && saved.deckWords.length > 0 && available.length > 0) {
           const byLower = new Map();
           available.forEach(v => byLower.set(v.word.toLowerCase(), v));
@@ -3197,7 +3346,7 @@
     }
 
     function rebuildQuizDeck(shouldShuffle = true) {
-      const list = getFilteredDeck(state.quiz.category);
+      const list = getModeFilteredDeck(state.quiz.category);
       state.quiz.deck = shouldShuffle ? shuffleArray(list) : list;
       state.quiz.index = 0;
       state.quiz.answered = false;
@@ -3299,7 +3448,9 @@
       document.getElementById('quizProgressBar').style.width = pct + '%';
 
       const mode = state.quiz.mode;
-      if (mode === 'cloze') renderClozeMode(arena, item);
+      if (isMcqItem(item) && (mode === 'cloze' || mode === 'listen')) {
+        renderChoiceMode(arena, item);
+      } else if (mode === 'cloze') renderClozeMode(arena, item);
       else if (mode === 'choice') renderChoiceMode(arena, item);
       else if (mode === 'flashcard') renderFlashcardMode(arena, item);
       else if (mode === 'listen') renderListenMode(arena, item);
@@ -3437,11 +3588,95 @@
       });
     }
 
-    // --- MODE 2: 4-Option Multiple Choice (Pure Question Focus) ---
+    // --- MODE 2: 4-Option Multiple Choice (English Vocab + General Subject MCQ) ---
     function renderChoiceMode(arena, item) {
       const isStar = !!state.stats.starred[item.word.toLowerCase()];
-      const reverse = state.quiz.mcReverse;
+      const isMcq = isMcqItem(item);
+      const keys = ['A', 'B', 'C', 'D'];
       const toolsBar = document.getElementById('quizQuickTools');
+
+      if (isMcq) {
+        if (toolsBar) {
+          toolsBar.innerHTML = `
+            <span class="badge pink" style="font-size:0.7rem;">📝 全科</span>
+            <button class="btn btn-sm btn-ghost" id="btnToggleStarQuiz" title="收藏" style="padding:2px 6px;">${isStar ? '⭐' : '☆'}</button>
+          `;
+        }
+        const mcqOpts = shuffleArray(
+          item.options.slice(0, 4).map((text, origIdx) => ({ text, isCorrect: origIdx === item.answerIdx }))
+        );
+        const correctText = (item.options[item.answerIdx] || item.meaning || '').trim();
+
+        arena.innerHTML = `
+          <div class="mc-word-display" style="padding: 13px 12px; margin-bottom: 9px; text-align: left;">
+            <div style="font-size: 0.74rem; color: var(--neon-cyan); font-weight: 800; margin-bottom: 4px;">${escHtml(item.category)}</div>
+            <div style="font-size: 1.08rem; font-weight: 800; color: var(--text-main); line-height: 1.55; word-break: break-word;">${escHtml(item.word)}</div>
+          </div>
+
+          <div class="mc-options" id="mcOptions">
+            ${mcqOpts.map((opt, idx) => `
+              <button class="mc-option" data-correct="${opt.isCorrect ? '1' : '0'}" data-idx="${idx}">
+                <span class="opt-key">${keys[idx]}</span>
+                <span style="line-height: 1.45;">${escHtml(opt.text)}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="feedback-box" id="mcFeedback"></div>
+          <div class="cloze-btn-row" id="mcNavRow" style="display:none; margin-top: 8px;">
+            <button class="btn btn-ghost" id="btnQuizPrev">⬅ 上一關</button>
+            <button class="btn btn-green" id="btnQuizNext">下一關 ➡</button>
+          </div>
+        `;
+
+        document.getElementById('btnToggleStarQuiz').onclick = () => toggleStar(item);
+        document.getElementById('btnQuizPrev').onclick = prevQuestion;
+        document.getElementById('btnQuizNext').onclick = nextQuestion;
+
+        const optBtns = Array.from(document.querySelectorAll('#mcOptions .mc-option'));
+        const feedbackEl = document.getElementById('mcFeedback');
+        const navRow = document.getElementById('mcNavRow');
+
+        optBtns.forEach(btn => {
+          btn.onclick = () => {
+            if (state.quiz.answered) return;
+            state.quiz.answered = true;
+            const chosenIdx = Number(btn.dataset.idx);
+            const chosenOpt = mcqOpts[chosenIdx];
+            const isCorrect = !!(chosenOpt && chosenOpt.isCorrect);
+
+            optBtns.forEach(b => {
+              b.disabled = true;
+              if (b.dataset.correct === '1') b.classList.add('is-correct');
+            });
+            if (!isCorrect) btn.classList.add('is-wrong');
+
+            recordAnswer(item, isCorrect, false);
+
+            if (navRow) navRow.style.display = 'grid';
+            feedbackEl.className = 'feedback-box show ' + (isCorrect ? 'correct' : 'wrong');
+            const explainHtml = item.sentence
+              ? `<div style="margin-top: 5px; font-size: 0.88rem; color: var(--text-main); line-height: 1.55;">📖 解析：${escHtml(item.sentence)}</div>`
+              : '';
+            feedbackEl.innerHTML = `
+              <div style="font-weight: 800; color: ${isCorrect ? 'var(--neon-green)' : 'var(--text-danger)'};">
+                ${isCorrect ? '✅ 答對了！正解：' + escHtml(correctText) : '❌ 正解：' + escHtml(correctText)}
+              </div>
+              ${explainHtml}
+            `;
+            scrollToQuizBottom();
+
+            if (isCorrect && state.quiz.autoNextChoice) {
+              setTimeout(() => {
+                if (state.quiz.mode === 'choice' && state.quiz.answered) nextQuestion();
+              }, 900);
+            }
+          };
+        });
+        return;
+      }
+
+      const reverse = state.quiz.mcReverse;
       if (toolsBar) {
         toolsBar.innerHTML = `
           <button class="btn btn-sm btn-ghost" id="btnMcSpeak" title="發音" style="padding:2px 6px;">🔊</button>
@@ -3449,12 +3684,11 @@
         `;
       }
 
-      const poolSame = state.vocab.filter(v => v.word.toLowerCase() !== item.word.toLowerCase() && v.category === item.category);
-      const poolAll = state.vocab.filter(v => v.word.toLowerCase() !== item.word.toLowerCase());
+      const poolSame = state.vocab.filter(v => !isMcqItem(v) && v.word.toLowerCase() !== item.word.toLowerCase() && v.category === item.category);
+      const poolAll = state.vocab.filter(v => !isMcqItem(v) && v.word.toLowerCase() !== item.word.toLowerCase());
       const sourcePool = poolSame.length >= 3 ? poolSame : poolAll;
       const distractors = shuffleArray(sourcePool).slice(0, 3);
       const options = shuffleArray([item, ...distractors]);
-      const keys = ['A', 'B', 'C', 'D'];
 
       arena.innerHTML = `
         <div class="mc-word-display" style="padding: 12px 10px; margin-bottom: 8px;">
@@ -3543,46 +3777,70 @@
       });
     }
 
-    // --- MODE 3: 3D Flip Flashcard ---
+    // --- MODE 3: 3D Flip Flashcard (English Vocab + General Subject MCQ) ---
     function renderFlashcardMode(arena, item) {
       const key = item.word.toLowerCase();
       const isStar = !!state.stats.starred[key];
       const isMastered = !!state.stats.mastered[key];
+      const isMcq = isMcqItem(item);
+      const keys = ['A', 'B', 'C', 'D'];
+
+      const frontBodyHtml = isMcq
+        ? `<div style="width:100%; text-align:left; overflow-y:auto; max-height:145px; padding:2px 4px;">
+             <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); line-height: 1.5; margin-bottom: 7px;">${escHtml(item.word)}</div>
+             <div style="display:grid; gap:3px; font-size:0.84rem; color:var(--text-sub);">
+               ${item.options.slice(0, 4).map((o, i) => `<div><strong style="color:var(--neon-cyan); font-family:var(--font-mono);">${keys[i]}.</strong> ${escHtml(o)}</div>`).join('')}
+             </div>
+           </div>`
+        : `<div>
+             <div class="fc-word">${escHtml(item.word)}</div>
+             <button class="btn btn-sm btn-primary fc-no-flip" id="btnFcSpeakFront">🔊 發音朗讀</button>
+           </div>`;
+
+      const backTopHtml = isMcq
+        ? `<span class="badge pink">✅ 正確答案</span><span class="badge">${escHtml(item.category)}</span>`
+        : `<span class="badge pink">${escHtml(item.word)}</span><button class="btn btn-sm btn-ghost fc-no-flip" id="btnFcSpeakSent">🔊 朗讀例句</button>`;
+
+      const backBodyHtml = isMcq
+        ? `<div style="width:100%;">
+             <div class="fc-meaning" style="font-size: clamp(1.08rem, 4vw, 1.38rem); line-height:1.4;">${escHtml(item.options[item.answerIdx] || item.meaning)}</div>
+             ${item.sentence ? `<div class="fc-sentence" style="text-align:left; font-size:0.88rem;">📖 ${escHtml(item.sentence)}</div>` : ''}
+           </div>`
+        : `<div>
+             <div class="fc-meaning">${escHtml(item.meaning)}</div>
+             <div class="fc-sentence">
+               <div>${highlightWordInSentence(item.sentence, item.word)}</div>
+               <div id="fcSentZh" style="display:none; margin-top: 5px; font-size: 0.84rem; color: var(--text-sub);"></div>
+             </div>
+           </div>`;
 
       arena.innerHTML = `
         <div class="flashcard-stage" id="fcStage">
-          <div class="flashcard-inner ${state.quiz.cardFlipped ? 'is-flipped' : ''}" id="fcInner">
+          <div class="flashcard-inner ${state.quiz.cardFlipped ? 'is-flipped' : ''}" id="fcInner" style="${isMcq ? 'min-height: 255px;' : ''}">
             <!-- Front -->
             <div class="flashcard-face flashcard-front">
               <div class="fc-top-row">
-                <span class="badge">${escHtml(item.category)}</span>
+                <div class="field-row" style="gap:4px;">
+                  <span class="badge">${escHtml(item.category)}</span>
+                  ${isMcq ? '<span class="badge pink">📝 全科</span>' : ''}
+                </div>
                 <div class="field-row">
                   ${isMastered ? '<span class="badge green">已熟記</span>' : ''}
                   <button class="btn btn-sm btn-ghost fc-no-flip" id="btnFcStarFront">${isStar ? '⭐' : '☆'}</button>
                 </div>
               </div>
-              <div>
-                <div class="fc-word">${escHtml(item.word)}</div>
-                <button class="btn btn-sm btn-primary fc-no-flip" id="btnFcSpeakFront">🔊 發音朗讀</button>
-              </div>
-              <div style="font-size: 12px; color: var(--text-sub); font-family: var(--font-mono);">
-                👆 點擊卡片翻面查看中文翻譯與例句（支援左右滑動切換）
+              ${frontBodyHtml}
+              <div style="font-size: 11.5px; color: var(--text-sub); font-family: var(--font-mono);">
+                👆 點擊卡片翻面查看${isMcq ? '正確答案與解析' : '中文翻譯與例句'}（支援左右滑動）
               </div>
             </div>
 
             <!-- Back -->
             <div class="flashcard-face flashcard-back">
               <div class="fc-top-row">
-                <span class="badge pink">${escHtml(item.word)}</span>
-                <button class="btn btn-sm btn-ghost fc-no-flip" id="btnFcSpeakSent">🔊 朗讀例句</button>
+                ${backTopHtml}
               </div>
-              <div>
-                <div class="fc-meaning">${escHtml(item.meaning)}</div>
-                <div class="fc-sentence">
-                  <div>${highlightWordInSentence(item.sentence, item.word)}</div>
-                  <div id="fcSentZh" style="display:none; margin-top: 5px; font-size: 0.84rem; color: var(--text-sub);"></div>
-                </div>
-              </div>
+              ${backBodyHtml}
               <div class="field-row fc-no-flip">
                 <button class="btn btn-sm btn-green" id="btnFcMaster">✅ 已記住 (+XP)</button>
                 <button class="btn btn-sm btn-danger" id="btnFcReview">🔥 加入錯題複習</button>
@@ -3603,11 +3861,11 @@
         state.quiz.cardFlipped = !state.quiz.cardFlipped;
         inner.classList.toggle('is-flipped', state.quiz.cardFlipped);
         playSfx('flip');
-        if (state.quiz.cardFlipped) {
+        if (state.quiz.cardFlipped && !isMcq) {
           attachSentenceTranslation(item.sentence, document.getElementById('fcSentZh'));
         }
       };
-      if (state.quiz.cardFlipped) {
+      if (state.quiz.cardFlipped && !isMcq) {
         attachSentenceTranslation(item.sentence, document.getElementById('fcSentZh'));
       }
 
@@ -3630,17 +3888,19 @@
       }, { passive: true });
 
       document.getElementById('btnFcFlip').onclick = flipCard;
-      document.getElementById('btnFcSpeakFront').onclick = () => speakText(item.word);
-      document.getElementById('btnFcSpeakSent').onclick = () => speakText(item.sentence);
+      const fcSpkFront = document.getElementById('btnFcSpeakFront');
+      if (fcSpkFront) fcSpkFront.onclick = () => speakText(item.word);
+      const fcSpkSent = document.getElementById('btnFcSpeakSent');
+      if (fcSpkSent) fcSpkSent.onclick = () => speakText(item.sentence);
       document.getElementById('btnFcStarFront').onclick = () => toggleStar(item);
       document.getElementById('btnFcMaster').onclick = () => {
         recordAnswer(item, true, false);
-        showToast(`✅ 已將 ${item.word} 標記為熟記！`, 'success');
+        showToast(`✅ 已標記為熟記！`, 'success');
         nextQuestion();
       };
       document.getElementById('btnFcReview').onclick = () => {
         recordAnswer(item, false, false);
-        showToast(`🔥 已將 ${item.word} 加入錯題特訓`, 'warn');
+        showToast(`🔥 已加入錯題特訓`, 'warn');
         nextQuestion();
       };
       document.getElementById('btnQuizPrev').onclick = prevQuestion;
@@ -3897,7 +4157,8 @@
           v.word.toLowerCase().includes(q) ||
           v.meaning.toLowerCase().includes(q) ||
           v.sentence.toLowerCase().includes(q) ||
-          v.category.toLowerCase().includes(q)
+          v.category.toLowerCase().includes(q) ||
+          (isMcqItem(v) && v.options.some(o => o.toLowerCase().includes(q)))
         );
       }
 
@@ -3905,32 +4166,46 @@
       const box = document.getElementById('vocabList');
 
       if (!list.length) {
-        box.innerHTML = `<div class="empty-state">找不到符合條件的單字 🛰️</div>`;
+        box.innerHTML = `<div class="empty-state">找不到符合條件的題目 🛰️</div>`;
         return;
       }
 
+      const keys = ['A', 'B', 'C', 'D'];
       box.innerHTML = list.map((item, idx) => {
         const k = item.word.toLowerCase();
         const isStar = !!state.stats.starred[k];
         const miss = state.stats.mistakes[k] || 0;
+        const isMcq = isMcqItem(item);
+        const bodyHtml = isMcq
+          ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:2px; font-size:0.8rem;">
+               ${item.options.slice(0, 4).map((o, i) => `
+                 <span style="padding:1px 6px; border-radius:5px; ${i === item.answerIdx ? 'background:rgba(0,255,157,0.16); color:var(--neon-green); font-weight:800; border:1px solid rgba(0,255,157,0.4);' : 'color:var(--text-sub);'}">
+                   ${keys[i]}. ${escHtml(o)}
+                 </span>
+               `).join('')}
+             </div>
+             ${item.sentence ? `<div class="vocab-sent-text" style="margin-top:2px;">📖 ${escHtml(item.sentence)}</div>` : ''}`
+          : `<div class="vocab-sent-text">${highlightWordInSentence(item.sentence, item.word)}</div>`;
+
         return `
           <div class="vocab-item" data-id="${escHtml(item.id)}">
             <div class="vocab-item-head">
-              <div class="field-row" style="gap: 8px;">
+              <div class="field-row" style="gap: 6px; flex: 1; min-width: 0;">
                 <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">#${idx + 1}</span>
-                <span class="vocab-word-title">${escHtml(item.word)}</span>
-                <span class="vocab-meaning-text">${escHtml(item.meaning)}</span>
+                ${isMcq ? '<span class="badge pink">📝 全科</span>' : ''}
+                <span class="vocab-word-title" style="${isMcq ? 'font-family:var(--font-sans); font-size:0.95rem;' : ''}">${escHtml(item.word)}</span>
+                ${!isMcq ? `<span class="vocab-meaning-text">${escHtml(item.meaning)}</span>` : ''}
                 <span class="badge">${escHtml(item.category)}</span>
                 ${miss > 0 ? `<span class="badge red">錯 ${miss}</span>` : ''}
               </div>
-              <div class="field-row" style="gap: 6px;">
-                <button class="btn btn-sm btn-ghost act-speak" data-word="${escHtml(item.word)}" title="發音">🔊</button>
+              <div class="field-row" style="gap: 5px;">
+                ${!isMcq ? `<button class="btn btn-sm btn-ghost act-speak" data-word="${escHtml(item.word)}" title="發音">🔊</button>` : ''}
                 <button class="btn btn-sm btn-ghost act-star" data-word="${escHtml(item.word)}" title="收藏">${isStar ? '⭐' : '☆'}</button>
                 <button class="btn btn-sm btn-ghost act-edit" data-id="${escHtml(item.id)}" title="編輯">✏️</button>
                 <button class="btn btn-sm btn-danger act-del" data-id="${escHtml(item.id)}" title="刪除">🗑️</button>
               </div>
             </div>
-            <div class="vocab-sent-text">${highlightWordInSentence(item.sentence, item.word)}</div>
+            ${bodyHtml}
           </div>
         `;
       }).join('');
@@ -3969,27 +4244,64 @@
       });
     }
 
+    function setModalItemType(type) {
+      const t = type === 'mcq' ? 'mcq' : 'vocab';
+      document.getElementById('editItemType').value = t;
+      document.querySelectorAll('#modalTypePills .mode-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.type === t);
+      });
+      document.getElementById('modalVocabFields').style.display = t === 'vocab' ? 'block' : 'none';
+      document.getElementById('modalMcqFields').style.display = t === 'mcq' ? 'block' : 'none';
+    }
+
     function openWordModal(id = '') {
       const modal = document.getElementById('wordModal');
       document.getElementById('editWordId').value = id;
       if (id) {
         const item = state.vocab.find(v => v.id === id);
         if (!item) return;
-        document.getElementById('wordModalTitle').textContent = '✏️ 編輯單字';
-        document.getElementById('inputWord').value = item.word;
-        document.getElementById('inputMeaning').value = item.meaning;
-        document.getElementById('inputSentence').value = item.sentence;
+        const isMcq = isMcqItem(item);
+        setModalItemType(isMcq ? 'mcq' : 'vocab');
+        document.getElementById('wordModalTitle').textContent = isMcq ? '✏️ 編輯全科 4 選 1 題目' : '✏️ 編輯英文單字';
+        if (isMcq) {
+          document.getElementById('inputMcqQuestion').value = item.word;
+          document.getElementById('inputMcqOptA').value = item.options[0] || '';
+          document.getElementById('inputMcqOptB').value = item.options[1] || '';
+          document.getElementById('inputMcqOptC').value = item.options[2] || '';
+          document.getElementById('inputMcqOptD').value = item.options[3] || '';
+          document.getElementById('inputMcqAns').value = String(item.answerIdx || 0);
+          document.getElementById('inputMcqExplain').value = item.sentence || '';
+        } else {
+          document.getElementById('inputWord').value = item.word;
+          document.getElementById('inputMeaning').value = item.meaning;
+          document.getElementById('inputSentence').value = item.sentence;
+        }
         document.getElementById('inputCategory').value = item.category;
       } else {
-        document.getElementById('wordModalTitle').textContent = '➕ 新增單字';
+        const activeCat = document.getElementById('manageCategoryFilter').value;
+        const catItems = activeCat && !activeCat.startsWith('__') ? getFilteredDeck(activeCat) : [];
+        const defaultType = (catItems.length > 0 && catItems.every(isMcqItem)) ? 'mcq' : 'vocab';
+        setModalItemType(defaultType);
+        document.getElementById('wordModalTitle').textContent = '➕ 新增題目';
         document.getElementById('inputWord').value = '';
         document.getElementById('inputMeaning').value = '';
         document.getElementById('inputSentence').value = '';
-        const activeCat = document.getElementById('manageCategoryFilter').value;
+        document.getElementById('inputMcqQuestion').value = '';
+        document.getElementById('inputMcqOptA').value = '';
+        document.getElementById('inputMcqOptB').value = '';
+        document.getElementById('inputMcqOptC').value = '';
+        document.getElementById('inputMcqOptD').value = '';
+        document.getElementById('inputMcqAns').value = '0';
+        document.getElementById('inputMcqExplain').value = '';
         document.getElementById('inputCategory').value = (!activeCat || activeCat.startsWith('__')) ? '核心單字 1-107' : activeCat;
       }
       modal.classList.add('open');
-      setTimeout(() => document.getElementById('inputWord').focus(), 60);
+      setTimeout(() => {
+        const target = document.getElementById('editItemType').value === 'mcq'
+          ? document.getElementById('inputMcqQuestion')
+          : document.getElementById('inputWord');
+        if (target) target.focus();
+      }, 60);
     }
 
     function closeWordModal() {
@@ -3998,26 +4310,53 @@
 
     function saveWordFromModal() {
       const id = document.getElementById('editWordId').value;
-      const word = document.getElementById('inputWord').value.trim();
-      const meaning = document.getElementById('inputMeaning').value.trim();
-      const sentence = document.getElementById('inputSentence').value.trim();
+      const itemType = document.getElementById('editItemType').value;
       const category = document.getElementById('inputCategory').value.trim() || '未分類';
+      let record = null;
 
-      if (!word || !meaning) {
-        showToast('請填寫「英文單字」與「中文翻譯」', 'error');
-        return;
+      if (itemType === 'mcq') {
+        const q = document.getElementById('inputMcqQuestion').value.trim();
+        const opts = [
+          document.getElementById('inputMcqOptA').value.trim(),
+          document.getElementById('inputMcqOptB').value.trim(),
+          document.getElementById('inputMcqOptC').value.trim(),
+          document.getElementById('inputMcqOptD').value.trim()
+        ];
+        const answerIdx = Math.max(0, Math.min(3, Number(document.getElementById('inputMcqAns').value) || 0));
+        const explain = document.getElementById('inputMcqExplain').value.trim();
+        if (!q || opts.some(o => !o)) {
+          showToast('請完整填寫「題目」與 4 個選項 (A/B/C/D)', 'error');
+          return;
+        }
+        record = {
+          id: id || uid(),
+          type: 'mcq',
+          word: q,
+          meaning: opts[answerIdx],
+          sentence: explain,
+          options: opts,
+          answerIdx,
+          category
+        };
+      } else {
+        const word = document.getElementById('inputWord').value.trim();
+        const meaning = document.getElementById('inputMeaning').value.trim();
+        const sentence = document.getElementById('inputSentence').value.trim();
+        if (!word || !meaning) {
+          showToast('請填寫「英文單字」與「中文翻譯」', 'error');
+          return;
+        }
+        const finalSentence = sentence || `Please practice using the word ${word} in a sentence.`;
+        record = { id: id || uid(), type: 'vocab', word, meaning, sentence: finalSentence, category };
       }
-      const finalSentence = sentence || `Please practice using the word ${word} in a sentence.`;
 
       if (id) {
         const idx = state.vocab.findIndex(v => v.id === id);
-        if (idx >= 0) {
-          state.vocab[idx] = { id, word, meaning, sentence: finalSentence, category };
-        }
-        showToast(`✅ 已更新單字：${word}`, 'success');
+        if (idx >= 0) state.vocab[idx] = record;
+        showToast('✅ 已更新題目！', 'success');
       } else {
-        state.vocab.unshift({ id: uid(), word, meaning, sentence: finalSentence, category });
-        showToast(`✅ 已新增單字：${word}`, 'success');
+        state.vocab.unshift(record);
+        showToast(itemType === 'mcq' ? '✅ 已新增全科 4 選 1 題目！' : `✅ 已新增單字：${record.word}`, 'success');
       }
 
       saveVocab();
@@ -4035,6 +4374,20 @@
     }
 
     function exportVocabCsv(list, filename) {
+      const hasMcq = list.some(isMcqItem);
+      const keys = ['A', 'B', 'C', 'D'];
+      if (hasMcq) {
+        const header = ['type', 'question', 'optA', 'optB', 'optC', 'optD', 'answer', 'explanation', 'category'];
+        const rows = list.map(v => {
+          if (isMcqItem(v)) {
+            return ['mcq', v.word, v.options[0] || '', v.options[1] || '', v.options[2] || '', v.options[3] || '', keys[v.answerIdx || 0], v.sentence || '', v.category].map(toCsvCell).join(',');
+          }
+          return ['vocab', v.word, v.meaning, '', '', '', v.meaning, v.sentence || '', v.category].map(toCsvCell).join(',');
+        });
+        const csv = '\uFEFF' + header.join(',') + '\n' + rows.join('\n');
+        downloadFile(filename, csv, 'text/csv;charset=utf-8');
+        return;
+      }
       const header = ['word', 'meaning', 'sentence', 'category'];
       const rows = list.map(v => [v.word, v.meaning, v.sentence, v.category].map(toCsvCell).join(','));
       const csv = '\uFEFF' + header.join(',') + '\n' + rows.join('\n');
@@ -4079,23 +4432,23 @@
       state.vocab.forEach((v, idx) => byLower.set(v.word.toLowerCase(), idx));
 
       items.forEach(raw => {
-        const word = String(raw.word || '').trim();
-        const meaning = String(raw.meaning || '').trim();
-        const sentence = String(raw.sentence || '').trim() || `Try to remember the word ${word}.`;
-        const category = String(raw.category || '匯入單字').trim() || '匯入單字';
-        if (!word || !meaning) { skipped++; return; }
+        const norm = normalizeDeckItem(raw, '匯入題庫');
+        if (!norm || (!isMcqItem(norm) && !norm.meaning)) { skipped++; return; }
+        if (!isMcqItem(norm) && !norm.sentence) {
+          norm.sentence = `Try to remember the word ${norm.word}.`;
+        }
 
-        const key = word.toLowerCase();
+        const key = norm.word.toLowerCase();
         if (byLower.has(key)) {
           if (overwrite) {
             const idx = byLower.get(key);
-            state.vocab[idx] = { ...state.vocab[idx], word, meaning, sentence, category };
+            state.vocab[idx] = { ...norm, id: state.vocab[idx].id };
             updated++;
           } else {
             skipped++;
           }
         } else {
-          state.vocab.push({ id: uid(), word, meaning, sentence, category });
+          state.vocab.push(norm);
           byLower.set(key, state.vocab.length - 1);
           added++;
         }
@@ -4113,12 +4466,22 @@
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       lines.forEach(line => {
-        // Ignore header-like line
-        if (/^(word|單字)\s*[|,]/i.test(line)) return;
+        if (/^(word|單字|type|question|題目)\s*[|,]/i.test(line)) return;
         let parts = line.includes('|') ? line.split('|') : (line.includes('\t') ? line.split('\t') : line.split(','));
         parts = parts.map(p => p.trim());
-        if (parts.length >= 2) {
+        // 6+ columns => General Subject 4-choice MCQ: Question | A | B | C | D | Answer(A-D/1-4) | Explanation? | Category?
+        if (parts.length >= 6) {
           parsed.push({
+            type: 'mcq',
+            question: parts[0],
+            options: [parts[1], parts[2], parts[3], parts[4]],
+            answer: parts[5],
+            explanation: parts[6] || '',
+            category: parts[7] || defaultCat || '全科特訓'
+          });
+        } else if (parts.length >= 2) {
+          parsed.push({
+            type: 'vocab',
             word: parts[0],
             meaning: parts[1],
             sentence: parts[2] || `Let us practice the word ${parts[0]} today.`,
@@ -4141,29 +4504,30 @@
         try {
           if (ext === 'json') {
             const data = JSON.parse(text);
-            const arr = Array.isArray(data) ? data : (Array.isArray(data.words) ? data.words : []);
+            const arr = Array.isArray(data) ? data : (Array.isArray(data.words) ? data.words : (Array.isArray(data.vocab) ? data.vocab : []));
             if (!arr.length) throw new Error('JSON 格式無有效資料陣列');
-            importItems(arr.map(x => ({
-              word: x.word || x['單字'] || '',
-              meaning: x.meaning || x.translation || x['中文'] || '',
-              sentence: x.sentence || x.example || x['例句'] || '',
-              category: x.category || x.scope || x['範圍'] || defCat
-            })), overwrite);
+            importItems(arr.map(x => ({ ...x, category: x.category || x.scope || x['範圍'] || x['科目'] || defCat })), overwrite);
           } else if (ext === 'csv') {
             const rows = parseCsv(text);
             if (!rows.length) throw new Error('CSV 檔案為空');
-            let startIdx = 0;
-            if (/^(word|單字)/i.test(rows[0][0] || '')) startIdx = 1;
+            const firstRow = rows[0].map(c => c.toLowerCase());
+            const hasHeader = /^(word|單字|type|question|題目)/i.test(firstRow[0] || '');
+            const isTypedCsv = firstRow[0] === 'type';
+            const isMcqHeader = /^(question|題目)/i.test(firstRow[0] || '') || firstRow.includes('opta');
+            const startIdx = hasHeader ? 1 : 0;
             const arr = [];
             for (let i = startIdx; i < rows.length; i++) {
               const r = rows[i];
-              if (r.length >= 2) {
-                arr.push({
-                  word: r[0],
-                  meaning: r[1],
-                  sentence: r[2] || '',
-                  category: r[3] || defCat
-                });
+              if (isTypedCsv && r.length >= 7) {
+                if (String(r[0]).toLowerCase() === 'mcq') {
+                  arr.push({ type: 'mcq', question: r[1], options: [r[2], r[3], r[4], r[5]], answer: r[6], explanation: r[7] || '', category: r[8] || defCat });
+                } else {
+                  arr.push({ type: 'vocab', word: r[1], meaning: r[2], sentence: r[7] || '', category: r[8] || defCat });
+                }
+              } else if ((isMcqHeader || r.length >= 6) && r.length >= 6) {
+                arr.push({ type: 'mcq', question: r[0], options: [r[1], r[2], r[3], r[4]], answer: r[5], explanation: r[6] || '', category: r[7] || defCat });
+              } else if (r.length >= 2) {
+                arr.push({ type: 'vocab', word: r[0], meaning: r[1], sentence: r[2] || '', category: r[3] || defCat });
               }
             }
             importItems(arr, overwrite);
@@ -5415,7 +5779,10 @@
     function buildCloudPayloadString() {
       let sessionObj = null;
       try { sessionObj = JSON.parse(localStorage.getItem(STORAGE_KEY_SESSION) || 'null'); } catch (_) {}
-      const cleanVocab = state.vocab.map(({ id, word, meaning, sentence, category }) => ({ id, word, meaning, sentence, category }));
+      const cleanVocab = state.vocab.map(v => isMcqItem(v)
+        ? { id: v.id, type: 'mcq', word: v.word, meaning: v.meaning, sentence: v.sentence, options: v.options, answerIdx: v.answerIdx, category: v.category }
+        : { id: v.id, type: 'vocab', word: v.word, meaning: v.meaning, sentence: v.sentence, category: v.category }
+      );
       return JSON.stringify({
         v: 1,
         savedAt: state.stats.lastLocalChangeTs || Date.now(),
@@ -5460,16 +5827,11 @@
           const map = new Map();
           state.vocab.forEach(v => map.set(v.word.toLowerCase(), v));
           data.vocab.forEach(cv => {
-            if (!cv || !cv.word) return;
-            const k = String(cv.word).trim().toLowerCase();
+            const norm = normalizeDeckItem(cv, '未分類');
+            if (!norm) return;
+            const k = norm.word.toLowerCase();
             if (!map.has(k)) {
-              map.set(k, {
-                id: cv.id || uid(),
-                word: String(cv.word).trim(),
-                meaning: String(cv.meaning || '').trim(),
-                sentence: String(cv.sentence || '').trim(),
-                category: String(cv.category || '未分類').trim()
-              });
+              map.set(k, norm);
             }
           });
           state.vocab = Array.from(map.values());
@@ -6344,8 +6706,13 @@
           state.quiz.mode = pill.dataset.mode;
           state.quiz.answered = false;
           state.quiz.cardFlipped = false;
-          saveQuizSession();
-          renderQuizArena();
+          const catRaw = getFilteredDeck(state.quiz.category);
+          if (catRaw.some(isMcqItem)) {
+            rebuildQuizDeck(false);
+          } else {
+            saveQuizSession();
+            renderQuizArena();
+          }
           closeQuizDrawer();
         };
       });
@@ -6415,6 +6782,9 @@
       document.getElementById('manageSearch').oninput = renderVocabManager;
       document.getElementById('manageCategoryFilter').onchange = renderVocabManager;
       document.getElementById('btnAddWord').onclick = () => openWordModal('');
+      document.querySelectorAll('#modalTypePills .mode-pill').forEach(p => {
+        p.onclick = () => setModalItemType(p.dataset.type);
+      });
       document.getElementById('btnCloseWordModal').onclick = closeWordModal;
       document.getElementById('btnCancelWordModal').onclick = closeWordModal;
       document.getElementById('btnSaveWord').onclick = saveWordFromModal;
@@ -6454,7 +6824,11 @@
 
       document.getElementById('btnExportCurrentJson').onclick = () => {
         const cat = document.getElementById('manageCategoryFilter').value;
-        const list = getFilteredDeck(cat).map(({ word, meaning, sentence, category }) => ({ word, meaning, sentence, category }));
+        const keys = ['A', 'B', 'C', 'D'];
+        const list = getFilteredDeck(cat).map(v => isMcqItem(v)
+          ? { type: 'mcq', question: v.word, options: v.options, answer: keys[v.answerIdx || 0], explanation: v.sentence || '', category: v.category }
+          : { type: 'vocab', word: v.word, meaning: v.meaning, sentence: v.sentence, category: v.category }
+        );
         downloadFile('vocab-export.json', JSON.stringify(list, null, 2), 'application/json;charset=utf-8');
         showToast(`📤 已匯出 ${list.length} 筆 JSON`, 'success');
       };
@@ -6463,7 +6837,7 @@
       document.getElementById('btnDownloadCsvTpl').onclick = () => {
         const tpl = '\uFEFFword,meaning,sentence,category\nexample,(n.) 範例,"This is a simple example sentence.",我的自訂範圍\n';
         downloadFile('vocab-template.csv', tpl, 'text/csv;charset=utf-8');
-        showToast('📥 已下載標準 CSV 範本', 'success');
+        showToast('📥 已下載英文單字 CSV 範本', 'success');
       };
 
       document.getElementById('btnDownloadJsonTpl').onclick = () => {
@@ -6472,7 +6846,26 @@
           { word: "future", meaning: "(n.) 未來", sentence: "We are building a brighter future together.", category: "我的自訂範圍" }
         ], null, 2);
         downloadFile('vocab-template.json', tpl, 'application/json;charset=utf-8');
-        showToast('📥 已下載標準 JSON 範本', 'success');
+        showToast('📥 已下載英文單字 JSON 範本', 'success');
+      };
+
+      const btnMcqCsvTpl = document.getElementById('btnDownloadMcqCsvTpl');
+      if (btnMcqCsvTpl) btnMcqCsvTpl.onclick = () => {
+        const tpl = '\uFEFFtype,question,optA,optB,optC,optD,answer,explanation,category\n' +
+          'mcq,"下列哪一個胞器被稱為「細胞的發電廠」？",粒線體,葉綠體,高基氏體,核糖體,A,"粒線體負責進行有氧呼吸產生 ATP 能量。",自然生物\n' +
+          'mcq,"台灣海拔最高的山峰是哪一座？",雪山,玉山,大霸尖山,合歡山,B,"玉山主峰海拔 3,952 公尺，為台灣與東北亞最高峰。",台灣地理\n';
+        downloadFile('subject-mcq-template.csv', tpl, 'text/csv;charset=utf-8');
+        showToast('📥 已下載全科 4 選 1 CSV 範本', 'success');
+      };
+
+      const btnMcqJsonTpl = document.getElementById('btnDownloadMcqJsonTpl');
+      if (btnMcqJsonTpl) btnMcqJsonTpl.onclick = () => {
+        const tpl = JSON.stringify([
+          { type: 'mcq', question: '下列哪一個胞器被稱為「細胞的發電廠」？', options: ['粒線體', '葉綠體', '高基氏體', '核糖體'], answer: 'A', explanation: '粒線體負責進行有氧呼吸產生 ATP 能量。', category: '自然生物' },
+          { type: 'mcq', question: '台灣海拔最高的山峰是哪一座？', options: ['雪山', '玉山', '大霸尖山', '合歡山'], answer: 'B', explanation: '玉山主峰海拔 3,952 公尺，為台灣與東北亞最高峰。', category: '台灣地理' }
+        ], null, 2);
+        downloadFile('subject-mcq-template.json', tpl, 'application/json;charset=utf-8');
+        showToast('📥 已下載全科 4 選 1 JSON 範本', 'success');
       };
 
       const dropzone = document.getElementById('fileDropzone');
@@ -6499,6 +6892,15 @@
           'innovate | (v.) 創新；革新 | Great teams constantly innovate to stay ahead. | 商務精華\n' +
           'momentum | (n.) 動力；勢頭 | Keep studying daily so you never lose momentum. | 商務精華\n' +
           'resilient | (adj.) 有韌性的 | A resilient mindset turns setbacks into lessons. | 商務精華';
+      };
+
+      const btnFillMcqDemo = document.getElementById('btnFillMcqDemo');
+      if (btnFillMcqDemo) btnFillMcqDemo.onclick = () => {
+        document.getElementById('pasteDefaultCat').value = '全科範例測驗';
+        document.getElementById('batchPasteArea').value =
+          '下列哪一個胞器被稱為「細胞的發電廠」？ | 粒線體 | 葉綠體 | 高基氏體 | 核糖體 | A | 粒線體負責進行有氧呼吸產生 ATP 能量。 | 自然生物\n' +
+          '台灣海拔最高的山峰是哪一座？ | 雪山 | 玉山 | 大霸尖山 | 合歡山 | B | 玉山主峰海拔 3,952 公尺。 | 台灣地理\n' +
+          '《資治通鑑》是中國哪一位史學家主編的編年體通史？ | 司馬遷 | 班固 | 司馬光 | 歐陽脩 | C | 北宋司馬光主編，記載戰國至五代史事。 | 歷史常識';
       };
 
       document.getElementById('btnClearPaste').onclick = () => {
