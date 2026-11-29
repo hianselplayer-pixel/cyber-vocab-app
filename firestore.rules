@@ -4,15 +4,16 @@ rules_version = '2';
 // Assumed Data Model
 // ===============================================================
 //
-// This security rules file assumes the following data structure
+// This security rules file assumes the following data structures
 // for the CyberVocab application (Standard Cloud Firestore):
 //
-// Collection Path: /users/{userId}/saves
+// ---------------------------------------------------------------
+// 1) Collection Path: /users/{userId}/saves
 // Document ID: main (single fixed cloud save document per user)
 // Access Control:
 //   - Authenticated owner only (request.auth.uid == userId) for get, create, update, delete.
 //   - List operations on /users and /users/{userId}/saves are denied.
-//   - All other collections, documents, and subcollections are denied by default.
+//   - Direct reads/writes on /users/{userId} are denied.
 //
 // Fields (strict schema via hasOnly + hasAll — no extraneous fields allowed):
 //   - payload:   string (required, 1..900000 chars)
@@ -24,6 +25,35 @@ rules_version = '2';
 //   - device:    string (required, 1..120 chars)
 //                Device identifier/label that produced the save.
 //
+// ---------------------------------------------------------------
+// 2) Collection Path: /leaderboard/{userId}
+// Document ID: {userId} (Firebase Auth UID of the player)
+// Access Control:
+//   - Public read (get: anyone; list: anyone with query limit 1..100) so guests
+//     and signed-in players can view top rankings ordered by xp, bossKills, or bestCombo.
+//   - Create, update, delete: authenticated owner only (request.auth.uid == userId).
+//   - Strictly non-PII public data only (no emails, tokens, or private user fields).
+//
+// Fields (strict schema via hasOnly + hasAll — no extraneous fields allowed):
+//   - name:         string (required, 1..32 chars, non-whitespace)
+//                   Public player nickname (must NOT contain PII such as email).
+//   - xp:           int (required, 0..99999999)
+//                   Total experience points.
+//   - level:        int (required, 1..99999)
+//                   Current player level.
+//   - bossKills:    int (required, 0..9999999)
+//                   Total bosses defeated.
+//   - bossUnlocked: int (required, 0..200)
+//                   Highest boss tier/count unlocked.
+//   - bestCombo:    int (required, 0..999999)
+//                   Best answer streak/combo.
+//   - totalCorrect: int (required, 0..99999999)
+//                   Total correct answers.
+//   - updatedAt:    number (int or float, required, > 0 and <= 9007199254740991)
+//                   Client Unix epoch timestamp (ms) of the last leaderboard sync.
+//
+// ---------------------------------------------------------------
+// All other collections, documents, and subcollections are denied by default.
 // ===============================================================
 
 service cloud.firestore {
@@ -74,6 +104,13 @@ service cloud.firestore {
         value <= maxVal;
     }
 
+    // Verify list queries enforce an explicit safe pagination ceiling
+    function isBoundedListQuery(maxLimit) {
+      return request.query.limit != null &&
+        request.query.limit > 0 &&
+        request.query.limit <= maxLimit;
+    }
+
     // ===============================================================
     // Domain Validators (Called in BOTH create and update rules)
     // ===============================================================
@@ -86,6 +123,30 @@ service cloud.firestore {
         isPositiveNumber(data.updatedAt) &&
         isValidIntRange(data.version, 1, 100) &&
         validStringLength(data.device, 1, 120);
+    }
+
+    function isValidLeaderboardEntry(data) {
+      let allowedFields = [
+        'name',
+        'xp',
+        'level',
+        'bossKills',
+        'bossUnlocked',
+        'bestCombo',
+        'totalCorrect',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowedFields) &&
+        hasRequiredFields(data, allowedFields) &&
+        validStringLength(data.name, 1, 32) &&
+        data.name.trim().size() >= 1 &&
+        isValidIntRange(data.xp, 0, 99999999) &&
+        isValidIntRange(data.level, 1, 99999) &&
+        isValidIntRange(data.bossKills, 0, 9999999) &&
+        isValidIntRange(data.bossUnlocked, 0, 200) &&
+        isValidIntRange(data.bestCombo, 0, 999999) &&
+        isValidIntRange(data.totalCorrect, 0, 99999999) &&
+        isPositiveNumber(data.updatedAt);
     }
 
     // ===============================================================
@@ -104,6 +165,18 @@ service cloud.firestore {
         allow update: if isOwner(userId) && isValidSaveDocument(request.resource.data);
         allow delete: if isOwner(userId);
       }
+    }
+
+    // Global public leaderboard: /leaderboard/{userId}
+    match /leaderboard/{userId} {
+      // Public read for guests and signed-in players; list queries must specify limit <= 100
+      allow get: if true;
+      allow list: if isBoundedListQuery(100);
+
+      // Authenticated owner only for writes, with strict schema validation on both create and update
+      allow create: if isOwner(userId) && isValidLeaderboardEntry(request.resource.data);
+      allow update: if isOwner(userId) && isValidLeaderboardEntry(request.resource.data);
+      allow delete: if isOwner(userId);
     }
 
     // Default deny for all other collections and document paths

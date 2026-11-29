@@ -1643,6 +1643,103 @@
       border-radius: 50%;
       display: inline-block;
     }
+
+    /* World Leaderboard */
+    .lb-rank-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(0, 243, 255, 0.12), rgba(255, 0, 200, 0.1));
+      border: 1px solid var(--border-cyan);
+    }
+    .lb-list {
+      display: grid;
+      gap: 6px;
+      max-height: 44vh;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-md);
+      background: rgba(8, 13, 32, 0.78);
+      border: 1px solid rgba(0, 243, 255, 0.16);
+    }
+    .lb-row.is-me {
+      border-color: var(--neon-green);
+      background: rgba(0, 255, 157, 0.1);
+      box-shadow: var(--shadow-green);
+    }
+    .lb-row.top-1 { border-color: rgba(250, 204, 21, 0.65); background: rgba(250, 204, 21, 0.08); }
+    .lb-row.top-2 { border-color: rgba(203, 213, 225, 0.55); background: rgba(203, 213, 225, 0.06); }
+    .lb-row.top-3 { border-color: rgba(251, 146, 60, 0.55); background: rgba(251, 146, 60, 0.07); }
+    .lb-rank-num {
+      min-width: 30px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 0.92rem;
+      color: var(--text-sub);
+    }
+    .lb-row.top-1 .lb-rank-num { color: #facc15; font-size: 1.05rem; }
+    .lb-row.top-2 .lb-rank-num { color: #e2e8f0; font-size: 1.02rem; }
+    .lb-row.top-3 .lb-rank-num { color: #fb923c; font-size: 1rem; }
+    .lb-player {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .lb-player-name {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lb-player-sub {
+      font-size: 0.74rem;
+      color: var(--text-sub);
+      font-family: var(--font-mono);
+    }
+    .lb-score {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 0.96rem;
+      color: var(--neon-cyan);
+      white-space: nowrap;
+    }
+    body.theme-light .lb-rank-banner {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(236, 245, 255, 0.82));
+      border-color: var(--border-cyan);
+    }
+    body.theme-light .lb-row {
+      background: rgba(255, 255, 255, 0.82);
+      border-color: rgba(15, 23, 42, 0.09);
+    }
+    body.theme-light .lb-row.is-me {
+      background: rgba(5, 150, 105, 0.1);
+      border-color: var(--neon-green);
+      box-shadow: none;
+    }
+    body.theme-light .lb-row.top-1 { background: rgba(254, 243, 199, 0.72); border-color: rgba(217, 119, 6, 0.45); }
+    body.theme-light .lb-row.top-2 { background: rgba(241, 245, 249, 0.88); border-color: rgba(100, 116, 139, 0.35); }
+    body.theme-light .lb-row.top-3 { background: rgba(255, 237, 213, 0.78); border-color: rgba(234, 88, 12, 0.38); }
+    body.theme-light .lb-row.top-1 .lb-rank-num { color: #b45309; }
+    body.theme-light .lb-row.top-2 .lb-rank-num { color: #475569; }
+    body.theme-light .lb-row.top-3 .lb-rank-num { color: #c2410c; }
   </style>
 </head>
 <body>
@@ -1837,6 +1934,39 @@
           <span class="badge" id="statsRankBadge">CYBER ROOKIE</span>
         </div>
         <div class="stat-grid" id="statsGrid" style="margin-bottom: 0;"></div>
+      </div>
+
+      <!-- 世界排行榜 -->
+      <div class="cyber-card pink-accent" id="worldLeaderboardCard">
+        <div class="section-title">
+          <span>🏆 世界排行榜</span>
+          <div class="field-row" style="gap: 5px;">
+            <span class="badge green" id="lbMyRankBadge">尚未上榜</span>
+            <button class="btn btn-sm btn-ghost" id="btnLbRefresh" style="padding: 3px 8px;">🔄 重新整理</button>
+          </div>
+        </div>
+
+        <div class="lb-rank-banner" id="lbMyBanner">
+          <div style="min-width: 0; flex: 1;">
+            <div style="font-size: 0.84rem; font-weight: 800; color: var(--text-main);" id="lbMySummary">登入帳號後即可將戰績上傳至世界榜</div>
+            <div style="font-size: 0.74rem; color: var(--text-sub);" id="lbStatusNote">與全球玩家比拼 XP、BOSS 討伐數與最高連擊</div>
+          </div>
+          <div class="field-row" style="gap: 5px;">
+            <input type="text" id="lbNicknameInput" class="input" maxlength="24" placeholder="排行榜暱稱" style="width: 112px; padding: 5px 8px; font-size: 0.82rem;" />
+            <button class="btn btn-sm btn-primary" id="btnLbSubmit">🚀 上傳戰績</button>
+          </div>
+        </div>
+
+        <div class="field-row" id="lbSortPills" style="gap: 4px; margin-bottom: 8px;">
+          <button class="btn btn-sm btn-primary" data-sort="xp">⚡ XP 總榜</button>
+          <button class="btn btn-sm btn-ghost" data-sort="bossKills">👾 BOSS 討伐</button>
+          <button class="btn btn-sm btn-ghost" data-sort="bestCombo">🔥 最高連擊</button>
+          <button class="btn btn-sm btn-ghost" data-sort="totalCorrect">✅ 答對題數</button>
+        </div>
+
+        <div class="lb-list" id="lbList">
+          <div class="empty-state" style="padding: 16px;">載入世界排行榜中...</div>
+        </div>
       </div>
 
       <details class="settings-details pink-accent" id="bossCodexDetails">
@@ -3976,7 +4106,7 @@
         const mCount = state.vocab.filter(v => v.category === name && state.stats.mastered[v.word.toLowerCase()]).length;
         const pct = count ? Math.round((mCount / count) * 100) : 0;
         return `
-          <div style="padding: 10px 12px; border-radius: 10px; background: rgba(7, 11, 26, 0.8); border: 1px solid rgba(0, 243, 255, 0.2);">
+          <div style="padding: 10px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border-cyan);">
             <div style="display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 6px;">
               <strong style="color: var(--text-main);">📁 ${escHtml(name)}</strong>
               <span style="font-family: var(--font-mono); color: var(--neon-cyan);">${mCount} / ${count} (${pct}%)</span>
@@ -4045,6 +4175,7 @@
         }
       }
       renderBossCodex(currentCodexFilter);
+      fetchWorldLeaderboard(lbState.sortField, false);
     }
 
     // ==================== GEOMETRIC CLOCKWORK BOSS ENGINE & 68-BOSS CODEX ====================
@@ -4878,13 +5009,15 @@
         drawGeometryBoss(ctx, cx, cy, pulseR, b.id, primary, secondary, t, bossFx.hitFlash, enraged);
         ctx.restore();
 
-        // Smooth dark mist feather right along the bottom edge so lower half vanishes cleanly
-        const fadeH = 38 * dpr;
-        const mistGrad = ctx.createLinearGradient(0, horizonY - fadeH, 0, horizonY);
-        mistGrad.addColorStop(0, 'rgba(5, 6, 15, 0)');
-        mistGrad.addColorStop(1, 'rgba(5, 6, 15, 0.92)');
-        ctx.fillStyle = mistGrad;
-        ctx.fillRect(0, horizonY - fadeH, w, fadeH);
+        // Smooth mist feather right along the bottom edge (dark mode only)
+        if (!document.body.classList.contains('theme-light')) {
+          const fadeH = 38 * dpr;
+          const mistGrad = ctx.createLinearGradient(0, horizonY - fadeH, 0, horizonY);
+          mistGrad.addColorStop(0, 'rgba(5, 6, 15, 0)');
+          mistGrad.addColorStop(1, 'rgba(5, 6, 15, 0.92)');
+          ctx.fillStyle = mistGrad;
+          ctx.fillRect(0, horizonY - fadeH, w, fadeH);
+        }
         ctx.restore();
 
         // Glowing Cyber Horizon Line & Fixed Nameplate right above bottom nav
@@ -5233,6 +5366,7 @@
       const payloadStr = buildCloudPayloadString();
       if (hasNativeCloudBridge()) {
         window.AndroidNative.cloudPushSave(payloadStr);
+        submitWorldLeaderboard(true);
         return;
       }
       if (cloudState.webReady && window.firebase) {
@@ -5246,10 +5380,250 @@
           const tStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
           updateCloudUi(`☁️ 已自動同步至雲端 (${tStr})`);
           if (!silent) showToast('☁️ 已上傳最新進度至 Google 雲端！', 'success');
+          submitWorldLeaderboard(true);
         }).catch(err => {
           updateCloudUi('⚠️ 雲端同步失敗：' + (err.message || err));
           if (!silent) showToast('❌ 同步失敗：' + (err.message || err), 'error');
         });
+      }
+    }
+
+    // ==================== WORLD LEADERBOARD (FIRESTORE) ====================
+    const lbState = {
+      sortField: 'xp',
+      entries: [],
+      loading: false,
+      lastFetchedAt: 0
+    };
+
+    function getMyLeaderboardPayload() {
+      const xp = Math.max(0, Math.round(state.stats.xp || 0));
+      const level = Math.floor(xp / 150) + 1;
+      const codex = state.stats.bossCodex || {};
+      const bossUnlocked = Object.keys(codex).filter(id => codex[id] && codex[id].count > 0).length;
+      const bossKills = Object.values(codex).reduce((s, e) => s + (e && e.count ? e.count : 0), 0);
+      const bestCombo = Math.max(0, Math.round(state.stats.bestCombo || 0));
+      const totalCorrect = Math.max(0, Math.round(state.stats.totalCorrect || 0));
+      const nickInput = document.getElementById('lbNicknameInput');
+      let name = (nickInput && nickInput.value.trim()) || state.stats.leaderboardName || '';
+      if (!name && cloudState.user) {
+        name = cloudState.user.displayName || (cloudState.user.email ? cloudState.user.email.split('@')[0] : '');
+      }
+      name = String(name || 'CyberPlayer').trim().slice(0, 32);
+      return { name, xp, level, bossKills, bossUnlocked, bestCombo, totalCorrect };
+    }
+
+    function formatLbMetric(entry, sortField) {
+      if (sortField === 'bossKills') return `👾 ${entry.bossKills} 殺`;
+      if (sortField === 'bestCombo') return `🔥 ${entry.bestCombo} 連`;
+      if (sortField === 'totalCorrect') return `✅ ${entry.totalCorrect} 題`;
+      return `⚡ ${entry.xp} XP`;
+    }
+
+    function renderWorldLeaderboard() {
+      const listEl = document.getElementById('lbList');
+      const rankBadge = document.getElementById('lbMyRankBadge');
+      const sumEl = document.getElementById('lbMySummary');
+      const noteEl = document.getElementById('lbStatusNote');
+      const nickEl = document.getElementById('lbNicknameInput');
+      if (!listEl) return;
+
+      const myData = getMyLeaderboardPayload();
+      if (nickEl && !nickEl.value && state.stats.leaderboardName) {
+        nickEl.value = state.stats.leaderboardName;
+      } else if (nickEl && !nickEl.value && cloudState.user) {
+        nickEl.value = (cloudState.user.displayName || (cloudState.user.email ? cloudState.user.email.split('@')[0] : '')).slice(0, 24);
+      }
+
+      const myUid = cloudState.user && cloudState.user.uid ? cloudState.user.uid : '';
+      const entries = lbState.entries || [];
+      const myIdx = myUid ? entries.findIndex(e => e.isMe || e.uid === myUid) : -1;
+
+      if (rankBadge) {
+        if (myIdx >= 0) {
+          rankBadge.textContent = `世界第 ${myIdx + 1} 名`;
+          rankBadge.className = 'badge green';
+        } else if (cloudState.user) {
+          rankBadge.textContent = entries.length >= 50 ? '50 名外 / 待上傳' : '點擊上傳入榜';
+          rankBadge.className = 'badge';
+        } else {
+          rankBadge.textContent = '未登入';
+          rankBadge.className = 'badge pink';
+        }
+      }
+      if (sumEl) {
+        if (myIdx >= 0) {
+          sumEl.textContent = `🏅 您目前排名：第 ${myIdx + 1} 名（LV.${myData.level}・${myData.xp} XP・討伐 ${myData.bossKills}）`;
+        } else if (cloudState.user) {
+          sumEl.textContent = `準備入榜：LV.${myData.level}・${myData.xp} XP・討伐 ${myData.bossKills}（點右側上傳）`;
+        } else {
+          sumEl.textContent = `目前戰績：LV.${myData.level}・${myData.xp} XP（登入帳號即可參與世界排名）`;
+        }
+      }
+
+      if (lbState.loading && !entries.length) {
+        listEl.innerHTML = `<div class="empty-state" style="padding: 16px;">🔄 正在讀取全球排名...</div>`;
+        return;
+      }
+
+      if (!entries.length) {
+        listEl.innerHTML = `<div class="empty-state" style="padding: 16px;">🌟 目前還沒有玩家上榜，點擊「🚀 上傳戰績」成為世界第 1 名！</div>`;
+        return;
+      }
+
+      const medals = ['🥇', '🥈', '🥉'];
+      listEl.innerHTML = entries.map((e, idx) => {
+        const rank = idx + 1;
+        const isMe = !!(e.isMe || (myUid && e.uid === myUid));
+        const topCls = rank <= 3 ? ` top-${rank}` : '';
+        const meCls = isMe ? ' is-me' : '';
+        const rankDisplay = rank <= 3 ? medals[rank - 1] : `#${rank}`;
+        return `
+          <div class="lb-row${topCls}${meCls}">
+            <div class="lb-rank-num">${rankDisplay}</div>
+            <div class="lb-player">
+              <div class="lb-player-name">${escHtml(e.name || '匿名玩家')}${isMe ? ' <span class="badge green" style="padding:0 5px; font-size:0.68rem;">你</span>' : ''}</div>
+              <div class="lb-player-sub">LV.${e.level || 1}・👾${e.bossKills || 0}殺(${e.bossUnlocked || 0}/${BOSS_TYPES.length})・🔥${e.bestCombo || 0}連</div>
+            </div>
+            <div class="lb-score">${formatLbMetric(e, lbState.sortField)}</div>
+          </div>
+        `;
+      }).join('');
+
+      if (noteEl && lbState.lastFetchedAt) {
+        const tStr = new Date(lbState.lastFetchedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+        noteEl.textContent = `顯示全球前 ${entries.length} 名・更新於 ${tStr}`;
+      }
+    }
+
+    async function fetchWorldLeaderboard(sortField = lbState.sortField, force = false) {
+      const validFields = ['xp', 'bossKills', 'bestCombo', 'totalCorrect'];
+      const field = validFields.includes(sortField) ? sortField : 'xp';
+      lbState.sortField = field;
+
+      // Update active sort pill
+      document.querySelectorAll('#lbSortPills button').forEach(b => {
+        const active = b.dataset.sort === field;
+        b.className = active ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-ghost';
+      });
+
+      if (!force && lbState.lastFetchedAt && (Date.now() - lbState.lastFetchedAt) < 12000 && lbState.entries.length) {
+        renderWorldLeaderboard();
+        return;
+      }
+
+      if (!navigator.onLine) {
+        const noteEl = document.getElementById('lbStatusNote');
+        if (noteEl) noteEl.textContent = '📴 目前離線，連網後即可更新世界排行榜';
+        renderWorldLeaderboard();
+        return;
+      }
+
+      lbState.loading = true;
+      renderWorldLeaderboard();
+
+      // 1. Prefer Native Android Firestore SDK (v3.2+)
+      if (IS_ANDROID_APP && window.AndroidNative && typeof window.AndroidNative.leaderboardFetch === 'function') {
+        window.AndroidNative.leaderboardFetch(field, 50);
+        return;
+      }
+
+      // 2. Fallback: Web Firestore SDK or Public Firestore REST runQuery
+      try {
+        const restUrl = 'https://firestore.googleapis.com/v1/projects/cyber-vocab-app/databases/(default)/documents:runQuery';
+        const res = await fetch(restUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            structuredQuery: {
+              from: [{ collectionId: 'leaderboard' }],
+              orderBy: [{ field: { fieldPath: field }, direction: 'DESCENDING' }],
+              limit: 50
+            }
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const rows = await res.json();
+        const myUid = cloudState.user && cloudState.user.uid ? cloudState.user.uid : '';
+        const parsed = [];
+        if (Array.isArray(rows)) {
+          rows.forEach(item => {
+            if (!item || !item.document || !item.document.fields) return;
+            const f = item.document.fields;
+            const docPath = String(item.document.name || '');
+            const uid = docPath.split('/').pop() || '';
+            const num = (k, def = 0) => Number((f[k] && (f[k].integerValue ?? f[k].doubleValue)) ?? def);
+            const str = (k, def = '') => String((f[k] && f[k].stringValue) ?? def);
+            parsed.push({
+              uid,
+              isMe: !!(myUid && uid === myUid),
+              name: str('name', '匿名玩家'),
+              xp: num('xp', 0),
+              level: num('level', 1),
+              bossKills: num('bossKills', 0),
+              bossUnlocked: num('bossUnlocked', 0),
+              bestCombo: num('bestCombo', 0),
+              totalCorrect: num('totalCorrect', 0),
+              updatedAt: num('updatedAt', 0)
+            });
+          });
+        }
+        lbState.entries = parsed;
+        lbState.loading = false;
+        lbState.lastFetchedAt = Date.now();
+        renderWorldLeaderboard();
+      } catch (err) {
+        lbState.loading = false;
+        const listEl = document.getElementById('lbList');
+        const noteEl = document.getElementById('lbStatusNote');
+        if (noteEl) noteEl.textContent = '⚠️ 讀取排行榜失敗（請確認 Firebase Firestore 規則已發布）';
+        if (listEl && !lbState.entries.length) {
+          listEl.innerHTML = `<div class="empty-state" style="padding: 16px;">⚠️ 暫時無法連線世界排行榜（${escHtml(err.message || '連線異常')}）</div>`;
+        }
+      }
+    }
+
+    function submitWorldLeaderboard(silent = false) {
+      const nickInput = document.getElementById('lbNicknameInput');
+      if (nickInput && nickInput.value.trim()) {
+        state.stats.leaderboardName = nickInput.value.trim().slice(0, 24);
+        localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify(state.stats));
+      }
+      if (!cloudState.user || !cloudState.user.uid) {
+        if (!silent) {
+          showToast('👤 請先在「設定 ➔ Google 帳號」登入，即可上傳戰績入榜！', 'warn');
+          switchTab('settings');
+          const d = document.getElementById('cloudAccountDetails');
+          if (d) d.open = true;
+        }
+        return;
+      }
+
+      const d = getMyLeaderboardPayload();
+      if (IS_ANDROID_APP && window.AndroidNative && typeof window.AndroidNative.leaderboardSubmit === 'function') {
+        window.AndroidNative.leaderboardSubmit(d.name, d.xp, d.level, d.bossKills, d.bossUnlocked, d.bestCombo, d.totalCorrect);
+        return;
+      }
+      if (cloudState.webReady && window.firebase) {
+        window.firebase.firestore().collection('leaderboard').doc(cloudState.user.uid).set({
+          name: d.name,
+          xp: d.xp,
+          level: d.level,
+          bossKills: d.bossKills,
+          bossUnlocked: d.bossUnlocked,
+          bestCombo: d.bestCombo,
+          totalCorrect: d.totalCorrect,
+          updatedAt: Date.now()
+        }).then(() => {
+          if (!silent) showToast('🏆 戰績已上傳至世界排行榜！', 'success');
+          fetchWorldLeaderboard(lbState.sortField, true);
+        }).catch(err => {
+          if (!silent) showToast('❌ 上傳排名失敗：' + (err.message || err), 'error');
+        });
+        return;
+      }
+      if (!silent) {
+        showToast('📦 請更新至新版 v3.2.0 安全精簡 APK 後即可上傳世界排名！', 'warn');
       }
     }
 
@@ -5960,6 +6334,15 @@
         showToast('🧹 戰績已重設');
       };
 
+      // World Leaderboard Controls
+      document.querySelectorAll('#lbSortPills button').forEach(btn => {
+        btn.onclick = () => fetchWorldLeaderboard(btn.dataset.sort, true);
+      });
+      const btnLbRef = document.getElementById('btnLbRefresh');
+      if (btnLbRef) btnLbRef.onclick = () => fetchWorldLeaderboard(lbState.sortField, true);
+      const btnLbSub = document.getElementById('btnLbSubmit');
+      if (btnLbSub) btnLbSub.onclick = () => submitWorldLeaderboard(false);
+
       // Hide bottom nav bar while mobile soft keyboard is open so tabs never get pushed up
       const kbdMaxH = { portrait: 0, landscape: 0 };
       const getOrientKey = () => {
@@ -6005,14 +6388,49 @@
         if (sub) sub.textContent = 'ANDROID APK // OTA: ' + ver;
         const installBtn = document.getElementById('btnOpenInstallModal');
         if (installBtn) installBtn.textContent = '🔄 檢查雲端更新';
-        if (typeof window.AndroidNative.downloadAndInstallApk === 'function') {
-          const manApkBtn = document.getElementById('btnManualApkUpdate');
-          if (manApkBtn) {
-            manApkBtn.style.display = 'inline-flex';
-            manApkBtn.onclick = () => window.AndroidNative.downloadAndInstallApk('https://github.com/hianselplayer-pixel/cyber-vocab-app/releases/latest/download/CyberVocab.apk');
-          }
+        const manApkBtn = document.getElementById('btnManualApkUpdate');
+        if (manApkBtn) {
+          manApkBtn.style.display = 'inline-flex';
+          manApkBtn.textContent = '📥 前往下載新版 APK';
+          manApkBtn.onclick = () => {
+            const url = 'https://github.com/hianselplayer-pixel/cyber-vocab-app/releases/latest/download/CyberVocab.apk';
+            if (typeof window.AndroidNative.openExternalUrl === 'function') {
+              window.AndroidNative.openExternalUrl(url);
+            } else {
+              window.open(url, '_blank');
+            }
+          };
         }
       }
+      window.__CYBER_LB_LOADED__ = (b64Json, sortField) => {
+        try {
+          const arr = JSON.parse(decodeBase64Utf8(b64Json) || '[]');
+          lbState.entries = Array.isArray(arr) ? arr : [];
+          if (sortField) lbState.sortField = sortField;
+          lbState.loading = false;
+          lbState.lastFetchedAt = Date.now();
+          renderWorldLeaderboard();
+        } catch (_) {
+          lbState.loading = false;
+          renderWorldLeaderboard();
+        }
+      };
+      window.__CYBER_LB_SUBMITTED__ = (ok, b64Msg) => {
+        const msg = decodeBase64Utf8(b64Msg) || '';
+        if (ok) {
+          showToast('🏆 ' + (msg || '已更新世界排行榜！'), 'success');
+          fetchWorldLeaderboard(lbState.sortField, true);
+        } else if (msg) {
+          showToast('⚠️ ' + msg, 'warn');
+        }
+      };
+      window.__CYBER_LB_ERROR__ = (b64Msg) => {
+        const msg = decodeBase64Utf8(b64Msg) || '無法連線世界排行榜';
+        lbState.loading = false;
+        const noteEl = document.getElementById('lbStatusNote');
+        if (noteEl) noteEl.textContent = '⚠️ ' + msg;
+        renderWorldLeaderboard();
+      };
       window.__CYBER_OTA_READY__ = (shortSha) => {
         const banner = document.getElementById('otaUpdateBanner');
         const shaEl = document.getElementById('otaNewSha');
@@ -6024,16 +6442,20 @@
         const banner = document.getElementById('apkUpdateBanner');
         const verEl = document.getElementById('apkNewVer');
         const btn = document.getElementById('btnInstallApkBanner');
+        const targetUrl = apkUrl || 'https://github.com/hianselplayer-pixel/cyber-vocab-app/releases/latest/download/CyberVocab.apk';
         if (verEl) verEl.textContent = verName ? ('v' + verName) : '最新版';
         if (btn) {
+          btn.textContent = '📥 前往下載新版';
           btn.onclick = () => {
-            if (IS_ANDROID_APP && typeof window.AndroidNative.downloadAndInstallApk === 'function') {
-              window.AndroidNative.downloadAndInstallApk(apkUrl || '');
+            if (IS_ANDROID_APP && typeof window.AndroidNative.openExternalUrl === 'function') {
+              window.AndroidNative.openExternalUrl(targetUrl);
+            } else {
+              window.open(targetUrl, '_blank');
             }
           };
         }
         if (banner) banner.style.display = 'block';
-        showToast('📦 發現新版原生 App (v' + (verName || '') + ')，可一鍵原地更新！', 'success');
+        showToast('📦 發現新版安全精簡 App (v' + (verName || '') + ')，可前往下載更新！', 'success');
       };
       window.__CYBER_HANDLE_BACK__ = () => {
         const wm = document.getElementById('wordModal');

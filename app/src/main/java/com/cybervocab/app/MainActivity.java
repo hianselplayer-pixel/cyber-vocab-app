@@ -34,7 +34,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.FileProvider;
 
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.FirebaseApp;
@@ -43,8 +42,11 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.OAuthProvider;
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Query;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -133,7 +135,7 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(true);
+        settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setBuiltInZoomControls(false);
@@ -389,53 +391,117 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         }
     }
 
-    private void downloadAndInstallApkInternal(String urlStr) {
-        String targetUrl = (urlStr == null || urlStr.trim().isEmpty()) ? DEFAULT_APK_URL : urlStr.trim();
-        runOnUiThread(() -> Toast.makeText(MainActivity.this, "📦 正在背景下載新版原生 APK，請稍候...", Toast.LENGTH_LONG).show());
-        executor.execute(() -> {
-            try {
-                File dir = getExternalCacheDir() != null ? getExternalCacheDir() : getCacheDir();
-                File apkFile = new File(dir, "CyberVocab-update.apk");
-                if (apkFile.exists()) apkFile.delete();
-
-                HttpURLConnection conn = (HttpURLConnection) new URL(targetUrl).openConnection();
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(10000);
-                conn.setReadTimeout(45000);
-                conn.setRequestProperty("User-Agent", "CyberVocab-Android-Updater");
-                int code = conn.getResponseCode();
-                if (code == HttpURLConnection.HTTP_MOVED_TEMP || code == HttpURLConnection.HTTP_MOVED_PERM || code == 307 || code == 308) {
-                    String loc = conn.getHeaderField("Location");
-                    conn.disconnect();
-                    conn = (HttpURLConnection) new URL(loc).openConnection();
-                    conn.setConnectTimeout(10000);
-                    conn.setReadTimeout(45000);
-                    code = conn.getResponseCode();
-                }
-                if (code != 200) throw new Exception("HTTP " + code);
-
-                try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(apkFile)) {
-                    byte[] buf = new byte[16384];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                    }
-                    out.flush();
-                }
-
-                Uri apkUri = FileProvider.getUriForFile(MainActivity.this, "com.cybervocab.app.fileprovider", apkFile);
-                Intent installIntent = new Intent(Intent.ACTION_VIEW);
-                installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
-                installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-
-                runOnUiThread(() -> {
-                    Toast.makeText(MainActivity.this, "✅ 下載完成！請點擊「更新」原地覆蓋升級", Toast.LENGTH_SHORT).show();
-                    startActivity(installIntent);
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(MainActivity.this, "❌ APK 下載失敗：" + e.getMessage(), Toast.LENGTH_LONG).show());
+    private void submitLeaderboardNative(String name, int xp, int level, int bossKills, int bossUnlocked, int bestCombo, int totalCorrect) {
+        if (firebaseAuth == null || firestore == null) {
+            notifyLeaderboardSubmitted(false, "Firebase 尚未初始化");
+            return;
+        }
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        if (user == null) {
+            notifyLeaderboardSubmitted(false, "請先在「設定」登入帳號後即可加入世界排行榜");
+            return;
+        }
+        String cleanName = (name == null ? "" : name).trim();
+        if (cleanName.isEmpty()) {
+            String dn = user.getDisplayName();
+            if (dn != null && !dn.trim().isEmpty()) {
+                cleanName = dn.trim();
+            } else if (user.getEmail() != null && user.getEmail().contains("@")) {
+                cleanName = user.getEmail().substring(0, user.getEmail().indexOf('@'));
+            } else {
+                cleanName = "CyberPlayer";
             }
-        });
+        }
+        if (cleanName.length() > 32) cleanName = cleanName.substring(0, 32);
+
+        Map<String, Object> doc = new HashMap<>();
+        doc.put("name", cleanName);
+        doc.put("xp", Math.max(0, Math.min(99999999, xp)));
+        doc.put("level", Math.max(1, Math.min(99999, level)));
+        doc.put("bossKills", Math.max(0, Math.min(9999999, bossKills)));
+        doc.put("bossUnlocked", Math.max(0, Math.min(200, bossUnlocked)));
+        doc.put("bestCombo", Math.max(0, Math.min(999999, bestCombo)));
+        doc.put("totalCorrect", Math.max(0, Math.min(99999999, totalCorrect)));
+        doc.put("updatedAt", System.currentTimeMillis());
+
+        firestore.collection("leaderboard").document(user.getUid())
+                .set(doc)
+                .addOnSuccessListener(unused -> notifyLeaderboardSubmitted(true, "已更新世界排名"))
+                .addOnFailureListener(e -> notifyLeaderboardSubmitted(false, "上傳排名失敗：" + e.getMessage()));
+    }
+
+    private void notifyLeaderboardSubmitted(boolean ok, String msg) {
+        if (webView == null) return;
+        String b64 = Base64.encodeToString((msg == null ? "" : msg).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+        runOnUiThread(() -> webView.evaluateJavascript(
+                "if (typeof window.__CYBER_LB_SUBMITTED__ === 'function') { window.__CYBER_LB_SUBMITTED__(" + (ok ? "true" : "false") + ", '" + b64 + "'); }",
+                null
+        ));
+    }
+
+    private void fetchLeaderboardNative(String sortField, int limitCount) {
+        if (firestore == null) {
+            notifyLeaderboardError("Firebase 尚未初始化");
+            return;
+        }
+        String field = "xp";
+        if ("bossKills".equals(sortField) || "bestCombo".equals(sortField) || "totalCorrect".equals(sortField)) {
+            field = sortField;
+        }
+        final String finalField = field;
+        int safeLimit = Math.max(1, Math.min(50, limitCount));
+        String myUid = (firebaseAuth != null && firebaseAuth.getCurrentUser() != null)
+                ? firebaseAuth.getCurrentUser().getUid()
+                : "";
+
+        firestore.collection("leaderboard")
+                .orderBy(finalField, Query.Direction.DESCENDING)
+                .limit(safeLimit)
+                .get()
+                .addOnSuccessListener(querySnapshot -> {
+                    try {
+                        JSONArray arr = new JSONArray();
+                        for (DocumentSnapshot snap : querySnapshot.getDocuments()) {
+                            JSONObject row = new JSONObject();
+                            String uid = snap.getId();
+                            row.put("uid", uid);
+                            row.put("isMe", !myUid.isEmpty() && myUid.equals(uid));
+                            row.put("name", snap.getString("name") != null ? snap.getString("name") : "匿名玩家");
+                            Long xpVal = snap.getLong("xp");
+                            Long lvVal = snap.getLong("level");
+                            Long bkVal = snap.getLong("bossKills");
+                            Long buVal = snap.getLong("bossUnlocked");
+                            Long bcVal = snap.getLong("bestCombo");
+                            Long tcVal = snap.getLong("totalCorrect");
+                            Long updVal = snap.getLong("updatedAt");
+                            row.put("xp", xpVal != null ? xpVal : 0L);
+                            row.put("level", lvVal != null ? lvVal : 1L);
+                            row.put("bossKills", bkVal != null ? bkVal : 0L);
+                            row.put("bossUnlocked", buVal != null ? buVal : 0L);
+                            row.put("bestCombo", bcVal != null ? bcVal : 0L);
+                            row.put("totalCorrect", tcVal != null ? tcVal : 0L);
+                            row.put("updatedAt", updVal != null ? updVal : 0L);
+                            arr.put(row);
+                        }
+                        String b64 = Base64.encodeToString(arr.toString().getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                        runOnUiThread(() -> webView.evaluateJavascript(
+                                "if (typeof window.__CYBER_LB_LOADED__ === 'function') { window.__CYBER_LB_LOADED__('" + b64 + "', '" + finalField + "'); }",
+                                null
+                        ));
+                    } catch (Exception e) {
+                        notifyLeaderboardError("解析排行榜失敗：" + e.getMessage());
+                    }
+                })
+                .addOnFailureListener(e -> notifyLeaderboardError("讀取世界排行榜失敗：" + e.getMessage()));
+    }
+
+    private void notifyLeaderboardError(String msg) {
+        if (webView == null) return;
+        String b64 = Base64.encodeToString((msg == null ? "" : msg).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+        runOnUiThread(() -> webView.evaluateJavascript(
+                "if (typeof window.__CYBER_LB_ERROR__ === 'function') { window.__CYBER_LB_ERROR__('" + b64 + "'); }",
+                null
+        ));
     }
 
     private void checkOtaUpdate(boolean manualTrigger) {
@@ -674,8 +740,13 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
         }
 
         @JavascriptInterface
-        public void downloadAndInstallApk(String apkUrl) {
-            downloadAndInstallApkInternal(apkUrl);
+        public void leaderboardSubmit(String name, int xp, int level, int bossKills, int bossUnlocked, int bestCombo, int totalCorrect) {
+            runOnUiThread(() -> submitLeaderboardNative(name, xp, level, bossKills, bossUnlocked, bestCombo, totalCorrect));
+        }
+
+        @JavascriptInterface
+        public void leaderboardFetch(String sortField, int limitCount) {
+            runOnUiThread(() -> fetchLeaderboardNative(sortField, limitCount));
         }
 
         @JavascriptInterface
