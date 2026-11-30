@@ -1599,9 +1599,10 @@
       margin-bottom: 4px;
     }
     .boss-hp-track {
-      height: 3.5px;
+      position: relative;
+      height: 5px;
       border-radius: 99px;
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.12);
       overflow: hidden;
     }
     .boss-hp-fill {
@@ -1609,6 +1610,24 @@
       width: 100%;
       border-radius: 99px;
       transition: width 0.26s ease;
+    }
+    .boss-hp-gates {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .boss-hp-gate {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      transform: translateX(-1px);
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 4px rgba(0, 0, 0, 0.85);
+    }
+    .boss-hp-gate.broken {
+      background: rgba(255, 255, 255, 0.2);
+      box-shadow: none;
     }
 
     /* 6 Rarity Tiers */
@@ -1930,13 +1949,14 @@
           </div>
           <div style="display:flex; align-items:center; gap:5px; flex-shrink:0; color:var(--text-sub);">
             <span id="bossHpText">150/150</span>
-            <span id="bossLockText" style="color:var(--neon-cyan); font-weight:800;" title="鎖血保護次數（致死時保留 1 HP）">🔒×1</span>
+            <span id="bossLockText" style="color:var(--neon-cyan); font-weight:800;" title="分段鎖血門檻（單擊超過 1/X 血量時會鎖在門檻處）">🔒×1</span>
             <span id="bossTurnsText" title="剩餘回合（歸零會逃逸不收錄）">⏳6</span>
             <span id="bossAtkText" style="color:var(--neon-yellow);" title="目前連勝攻擊力">⚔️15</span>
           </div>
         </div>
         <div class="boss-hp-track">
           <div class="boss-hp-fill" id="bossHpBar"></div>
+          <div class="boss-hp-gates" id="bossHpGates"></div>
         </div>
       </div>
 
@@ -4785,12 +4805,12 @@
 
     // ==================== GEOMETRIC CLOCKWORK BOSS ENGINE & 68-BOSS CODEX ====================
     const BOSS_RARITIES = [
-      { key: 'white',   rank: 1, label: '白', fullLabel: '白・普通 (68%)',   weight: 68.00, color: '#e2e8f0', glow: 'rgba(226,232,240,0.5)',  hp: 150,  turns: 6,  locks: 1, xp: 25 },
-      { key: 'blue',    rank: 2, label: '藍', fullLabel: '藍・精良 (22%)',   weight: 22.00, color: '#38bdf8', glow: 'rgba(56,189,248,0.6)',   hp: 360,  turns: 9,  locks: 2, xp: 55 },
-      { key: 'purple',  rank: 3, label: '紫', fullLabel: '紫・史詩 (7.5%)',  weight: 7.50,  color: '#c084fc', glow: 'rgba(192,132,252,0.65)', hp: 720,  turns: 12, locks: 3, xp: 120 },
-      { key: 'gold',    rank: 4, label: '金', fullLabel: '金・傳說 (2%)',    weight: 2.00,  color: '#facc15', glow: 'rgba(250,204,21,0.72)',  hp: 1350, turns: 16, locks: 4, xp: 260 },
-      { key: 'red',     rank: 5, label: '紅', fullLabel: '紅・神話 (0.48%)', weight: 0.48,  color: '#ff2a5f', glow: 'rgba(255,42,95,0.78)',   hp: 2300, turns: 20, locks: 5, xp: 550 },
-      { key: 'rainbow', rank: 6, label: '🌈', fullLabel: '彩虹・幻世 (0.02%)', weight: 0.02, color: '#00f3ff', glow: 'rgba(255,0,200,0.85)',  hp: 4200, turns: 26, locks: 6, xp: 1500 }
+      { key: 'white',   rank: 1, label: '白', fullLabel: '白・普通 (68%)',   weight: 68.00, color: '#e2e8f0', glow: 'rgba(226,232,240,0.5)',  hp: 150,  turns: 6,  segments: 2, xp: 25 },
+      { key: 'blue',    rank: 2, label: '藍', fullLabel: '藍・精良 (22%)',   weight: 22.00, color: '#38bdf8', glow: 'rgba(56,189,248,0.6)',   hp: 360,  turns: 9,  segments: 3, xp: 55 },
+      { key: 'purple',  rank: 3, label: '紫', fullLabel: '紫・史詩 (7.5%)',  weight: 7.50,  color: '#c084fc', glow: 'rgba(192,132,252,0.65)', hp: 720,  turns: 12, segments: 4, xp: 120 },
+      { key: 'gold',    rank: 4, label: '金', fullLabel: '金・傳說 (2%)',    weight: 2.00,  color: '#facc15', glow: 'rgba(250,204,21,0.72)',  hp: 1350, turns: 16, segments: 5, xp: 260 },
+      { key: 'red',     rank: 5, label: '紅', fullLabel: '紅・神話 (0.48%)', weight: 0.48,  color: '#ff2a5f', glow: 'rgba(255,42,95,0.78)',   hp: 2300, turns: 20, segments: 6, xp: 550 },
+      { key: 'rainbow', rank: 6, label: '🌈', fullLabel: '彩虹・幻世 (0.02%)', weight: 0.02, color: '#00f3ff', glow: 'rgba(255,0,200,0.85)',  hp: 4200, turns: 26, segments: 7, xp: 1500 }
     ];
     const RARITY_BY_KEY = Object.fromEntries(BOSS_RARITIES.map(r => [r.key, r]));
 
@@ -4895,6 +4915,16 @@
       return BOSS_RARITIES[0];
     }
 
+    function getBossPhaseGates(maxHp, segments) {
+      const seg = Math.max(2, Math.floor(segments || 2));
+      const gates = [];
+      for (let k = seg - 1; k >= 1; k--) {
+        const g = Math.round((maxHp * k) / seg);
+        if (g > 0 && g < maxHp) gates.push(g);
+      }
+      return gates; // descending order, e.g. [240, 120] for 360 HP / 3 segments
+    }
+
     function spawnNewBoss(avoidId = '') {
       const pool = BOSS_TYPES.filter(b => b.id !== avoidId);
       const picked = pool[Math.floor(Math.random() * pool.length)] || BOSS_TYPES[0];
@@ -4906,8 +4936,7 @@
         maxHp: tier.hp,
         turnsLeft: tier.turns,
         maxTurns: tier.turns,
-        locksLeft: tier.locks || 1,
-        maxLocks: tier.locks || 1
+        segments: tier.segments || 2
       };
       updateBossMiniHud();
     }
@@ -4968,7 +4997,9 @@
       if (nameEl) nameEl.textContent = meta.name;
       const hpEl = document.getElementById('bossHpText');
       if (hpEl) hpEl.textContent = `${Math.max(0, b.hp)}/${b.maxHp}`;
-      const locksLeft = typeof b.locksLeft === 'number' ? b.locksLeft : (tier.locks || 1);
+      const segs = Math.max(2, b.segments || tier.segments || 2);
+      const gates = getBossPhaseGates(b.maxHp, segs);
+      const locksLeft = gates.filter(g => b.hp > g).length;
       const lockEl = document.getElementById('bossLockText');
       if (lockEl) {
         if (locksLeft > 0) {
@@ -4977,6 +5008,14 @@
         } else {
           lockEl.style.display = 'none';
         }
+      }
+      const gatesEl = document.getElementById('bossHpGates');
+      if (gatesEl) {
+        gatesEl.innerHTML = gates.map(g => {
+          const leftPct = (g / b.maxHp) * 100;
+          const broken = b.hp <= g ? ' broken' : '';
+          return `<span class="boss-hp-gate${broken}" style="left:${leftPct.toFixed(2)}%;"></span>`;
+        }).join('');
       }
       const turnEl = document.getElementById('bossTurnsText');
       if (turnEl) {
@@ -5025,22 +5064,26 @@
 
       b.turnsLeft = Math.max(0, (b.turnsLeft || 1) - 1);
 
-      if (typeof b.locksLeft !== 'number') {
-        b.locksLeft = tier.locks || 1;
-        b.maxLocks = tier.locks || 1;
-      }
+      const segs = Math.max(2, b.segments || tier.segments || 2);
+      b.segments = segs;
 
       if (isCorrect) {
         const dmg = calcBossAttack(state.stats.combo || 1) * (isFinalTurn ? 2 : 1);
-        const wouldKill = (b.hp - dmg) <= 0;
+        const gates = getBossPhaseGates(b.maxHp, segs);
+        const segCap = b.maxHp / segs;
+        const nextGate = gates.find(g => b.hp > g);
+        let nextHp = Math.max(0, b.hp - dmg);
         let lockedThisHit = false;
-        if (wouldKill && b.locksLeft > 0) {
-          b.hp = 1;
-          b.locksLeft -= 1;
+        let lockedGatePct = 0;
+
+        // Segmented phase-lock: if single hit exceeds 1/X of maxHp and crosses the next HP gate, lock right at that gate!
+        if (dmg > segCap && nextGate !== undefined && nextHp < nextGate) {
+          nextHp = nextGate;
           lockedThisHit = true;
-        } else {
-          b.hp = Math.max(0, b.hp - dmg);
+          lockedGatePct = Math.round((nextGate / b.maxHp) * 100);
         }
+        b.hp = nextHp;
+
         bossFx.hitFlash = 1;
         bossFx.shake = isFinalTurn ? 18 : 12;
         bossFx.knockY = isFinalTurn ? 24 : 18;
@@ -5048,12 +5091,13 @@
         const pColor = tier.key === 'rainbow' ? `hsl(${(Date.now() / 8) % 360}, 100%, 65%)` : tier.color;
         bossFx.beamColor = pColor;
         const floatText = lockedThisHit
-          ? `🔒 鎖血 1HP!`
+          ? `🔒 鎖血 ${lockedGatePct}%!`
           : (isFinalTurn ? `-${dmg} ×2!` : `-${dmg}`);
         triggerBossParticles(lockedThisHit ? 26 : (isFinalTurn ? 28 : 18), lockedThisHit ? '#00f3ff' : pColor, isFinalTurn ? 4.8 : 3.6, floatText);
         if (lockedThisHit) {
-          const leftMsg = b.locksLeft > 0 ? `剩餘鎖血 ${b.locksLeft} 次` : '鎖血已破，下一擊即可擊殺！';
-          showToast(`🔒 [${tier.label}] ${meta.name} 觸發鎖血保留 1 HP（${leftMsg}）`, 'warn');
+          const remLocks = gates.filter(g => b.hp > g).length;
+          const leftMsg = remLocks > 0 ? `剩餘鎖血點 ${remLocks} 個` : '所有鎖血已破，下次即可擊破！';
+          showToast(`🔒 [${tier.label}] ${meta.name} 分段鎖血停在 ${lockedGatePct}% (${b.hp} HP)（${leftMsg}）`, 'warn');
         }
 
         if (b.hp <= 0) {
