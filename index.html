@@ -5141,6 +5141,108 @@
       return gates; // descending order, e.g. [240, 120] for 360 HP / 3 segments
     }
 
+    const BOSS_CIPHER_CHARS = '0123456789ABCDEF#%&@*+=?<>[]/\\░▒▓アイウカキク';
+    let bossHudAnim = null;
+    let bossHudRafId = null;
+
+    function cancelBossHudIntroAnim() {
+      if (bossHudRafId) {
+        cancelAnimationFrame(bossHudRafId);
+        bossHudRafId = null;
+      }
+      bossHudAnim = null;
+      const bar = document.getElementById('bossHpBar');
+      if (bar) bar.style.transition = '';
+    }
+
+    function computeDecryptedText(targetName, progress, tickSeed) {
+      const chars = Array.from(String(targetName || ''));
+      if (progress >= 1) return targetName;
+      const locked = Math.floor(Math.max(0, progress) * chars.length);
+      let out = '';
+      for (let i = 0; i < chars.length; i++) {
+        if (i < locked) {
+          out += chars[i];
+        } else {
+          const idx = Math.abs((tickSeed * 7 + i * 13 + i * i * 3)) % BOSS_CIPHER_CHARS.length;
+          out += BOSS_CIPHER_CHARS[idx];
+        }
+      }
+      return out;
+    }
+
+    function getLiveBossDisplayName(realName, nowMs) {
+      if (!bossHudAnim) return realName;
+      const el = nowMs - bossHudAnim.startTs;
+      if (el < 0) {
+        return computeDecryptedText(realName, 0, Math.floor(nowMs / 38));
+      }
+      const p = Math.min(1, el / bossHudAnim.nameDur);
+      return computeDecryptedText(realName, p, Math.floor(nowMs / 38));
+    }
+
+    function startBossHudIntroAnim(targetName, maxHp, delayMs = 0) {
+      cancelBossHudIntroAnim();
+      const now0 = performance.now();
+      bossHudAnim = {
+        startTs: now0 + delayMs,
+        hpDur: 780,
+        nameDur: 860,
+        targetName,
+        maxHp
+      };
+
+      const nameEl = document.getElementById('bossNameLabel');
+      const hpEl = document.getElementById('bossHpText');
+      const bar = document.getElementById('bossHpBar');
+      if (bar) {
+        bar.style.transition = 'none';
+        bar.style.width = '0%';
+      }
+      if (hpEl) hpEl.textContent = `0/${maxHp}`;
+      if (nameEl) nameEl.textContent = computeDecryptedText(targetName, 0, Math.floor(now0 / 38));
+
+      function tick(now) {
+        if (!bossHudAnim) return;
+        const b = state.stats.activeBoss;
+        if (!b) { cancelBossHudIntroAnim(); return; }
+
+        const el = now - bossHudAnim.startTs;
+        const targetHp = Math.max(0, b.hp);
+        const targetPct = Math.max(0, Math.min(100, (targetHp / b.maxHp) * 100));
+
+        if (el < 0) {
+          if (nameEl) nameEl.textContent = computeDecryptedText(bossHudAnim.targetName, 0, Math.floor(now / 38));
+          if (hpEl) hpEl.textContent = `0/${b.maxHp}`;
+          if (bar) bar.style.width = '0%';
+          bossHudRafId = requestAnimationFrame(tick);
+          return;
+        }
+
+        const pHp = Math.min(1, el / bossHudAnim.hpDur);
+        const easeHp = 1 - Math.pow(1 - pHp, 3);
+        const pName = Math.min(1, el / bossHudAnim.nameDur);
+
+        if (bar) bar.style.width = (targetPct * easeHp).toFixed(2) + '%';
+        if (hpEl) hpEl.textContent = `${Math.round(targetHp * easeHp)}/${b.maxHp}`;
+        if (nameEl) nameEl.textContent = computeDecryptedText(bossHudAnim.targetName, pName, Math.floor(now / 38));
+
+        if (pHp < 1 || pName < 1) {
+          bossHudRafId = requestAnimationFrame(tick);
+        } else {
+          if (bar) {
+            bar.style.width = Math.round(targetPct) + '%';
+            bar.style.transition = '';
+          }
+          if (hpEl) hpEl.textContent = `${targetHp}/${b.maxHp}`;
+          if (nameEl) nameEl.textContent = bossHudAnim.targetName;
+          bossHudAnim = null;
+          bossHudRafId = null;
+        }
+      }
+      bossHudRafId = requestAnimationFrame(tick);
+    }
+
     function spawnNewBoss(avoidId = '', prevSnapshot = null) {
       const pool = BOSS_TYPES.filter(b => b.id !== avoidId);
       const picked = pool[Math.floor(Math.random() * pool.length)] || BOSS_TYPES[0];
@@ -5167,6 +5269,9 @@
       updateBossMiniHud();
       if (tier.key === 'rainbow' && prevSnapshot) {
         playRainbowEntrance(picked, tier);
+        startBossHudIntroAnim(picked.name, tier.hp, 2250);
+      } else {
+        startBossHudIntroAnim(picked.name, tier.hp, prevSnapshot ? 320 : 0);
       }
     }
 
@@ -5223,9 +5328,9 @@
         tagEl.textContent = tier.label;
       }
       const nameEl = document.getElementById('bossNameLabel');
-      if (nameEl) nameEl.textContent = meta.name;
+      if (nameEl && !bossHudAnim) nameEl.textContent = meta.name;
       const hpEl = document.getElementById('bossHpText');
-      if (hpEl) hpEl.textContent = `${Math.max(0, b.hp)}/${b.maxHp}`;
+      if (hpEl && !bossHudAnim) hpEl.textContent = `${Math.max(0, b.hp)}/${b.maxHp}`;
       const segs = Math.max(2, b.segments || tier.segments || 2);
       const gates = getBossPhaseGates(b.maxHp, segs);
       const locksLeft = gates.filter(g => b.hp > g).length;
@@ -5260,7 +5365,7 @@
       const pct = Math.max(0, Math.min(100, Math.round((b.hp / b.maxHp) * 100)));
       const bar = document.getElementById('bossHpBar');
       if (bar) {
-        bar.style.width = pct + '%';
+        if (!bossHudAnim) bar.style.width = pct + '%';
         if (tier.key === 'rainbow') {
           bar.style.background = 'linear-gradient(90deg, #ff0080, #ffae00, #00ff9d, #00e5ff, #a855f7)';
         } else {
@@ -5295,6 +5400,7 @@
 
       const segs = Math.max(2, b.segments || tier.segments || 2);
       b.segments = segs;
+      cancelBossHudIntroAnim();
 
       if (isCorrect) {
         const dmg = calcBossAttack(state.stats.combo || 1) * (isFinalTurn ? 2 : 1);
@@ -6010,7 +6116,8 @@
           ctx.fillStyle = primary;
           ctx.globalAlpha = 0.96;
           const statusTag = enraged ? ' 🔥狂暴' : '';
-          ctx.fillText(`[${tier.label}] ${meta.name} (${meta.code})${statusTag}`, w * 0.5, horizonY - 8 * dpr);
+          const liveName = getLiveBossDisplayName(meta.name, now);
+          ctx.fillText(`[${tier.label}] ${liveName} (${meta.code})${statusTag}`, w * 0.5, horizonY - 8 * dpr);
           ctx.restore();
         }
 
