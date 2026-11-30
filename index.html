@@ -2203,7 +2203,7 @@
       </div>
 
       <details class="settings-details pink-accent" id="bossCodexDetails">
-        <summary class="settings-summary" style="color: var(--neon-yellow);">👾 幾何 BOSS 圖鑑 (<span id="bossCodexSummary">0 / 18</span>)</summary>
+        <summary class="settings-summary" style="color: var(--neon-yellow);">👾 幾何 BOSS 圖鑑 (<span id="bossCodexSummary">0 / 100</span>)</summary>
         <div class="settings-body">
           <div class="field-row" id="bossCodexFilters" style="gap: 4px;">
             <button class="btn btn-sm btn-primary" data-rarity="all">全部</button>
@@ -2259,7 +2259,7 @@
               <a href="https://github.com/hianselplayer-pixel/cyber-vocab-app/releases/latest/download/CyberVocab.apk" target="_blank" style="color: var(--neon-cyan); font-weight: 800; word-break: break-all;">📥 點此下載新版 CyberVocab.apk</a>
             </div>
             <div class="ui-note" style="font-size: 0.82rem; color: var(--text-sub); margin-bottom: 8px;">
-              登入後跨裝置自動合併同步：題庫、68 種 BOSS 圖鑑、XP 與答題進度。
+              登入後跨裝置自動合併同步：題庫、100 種 BOSS 圖鑑、XP 與答題進度。
             </div>
             <button class="btn btn-primary" id="btnGoogleSignIn" style="width: 100%; margin-bottom: 8px;">🔵 使用 Google 帳號一鍵登入</button>
 
@@ -4983,7 +4983,44 @@
       { id: 'void_serp',  name: '虛空蛇環',   code: 'G-65', bp: { core: 'ouro',     teeth: 20, sub: 4, pistons: 6, sides: 10, tick: 0, spd: 0.9 } },
       { id: 'nova_12',    name: '十二星爆核', code: 'G-66', bp: { core: 'nova',     teeth: 24, sub: 6, pistons: 12,sides: 12, tick: 1, spd: 0.8 } },
       { id: 'zenith_4d',  name: '天頂四維輪', code: 'G-67', bp: { core: 'hyper4d',  teeth: 20, sub: 8, pistons: 8, sides: 8,  tick: 1, spd: 0.75 } },
-      { id: 'aion_zero',  name: '永恆零號機', code: 'G-68', bp: { core: 'omega',    teeth: 28, sub: 8, pistons: 12,sides: 12, tick: 1, spd: 0.7 } }
+      { id: 'aion_zero',  name: '永恆零號機', code: 'G-68', bp: { core: 'omega',    teeth: 28, sub: 8, pistons: 12,sides: 12, tick: 1, spd: 0.7 } },
+      // --- 6 New Standard Cyber-Geometric Bosses (G-69 ~ G-74) ---
+      { id: 'vector_arc', name: '向量弧光盾', code: 'G-69', bp: { core: 'orbit',    teeth: 16, sub: 4, pistons: 6, sides: 8,  tick: 0, spd: 0.85 } },
+      { id: 'delta_rail', name: '三角磁軌核', code: 'G-70', bp: { core: 'prism',    teeth: 15, sub: 3, pistons: 6, sides: 3,  tick: 0, spd: 1.0 } },
+      { id: 'flux_prism', name: '通量折射儀', code: 'G-71', bp: { core: 'lattice',  teeth: 18, sub: 6, pistons: 6, sides: 6,  tick: 0, spd: 0.75 } },
+      { id: 'ion_helix',  name: '離子雙旋核', code: 'G-72', bp: { core: 'vortex',   teeth: 14, sub: 5, pistons: 5, sides: 5,  tick: 0, spd: 1.05 } },
+      { id: 'echo_shard', name: '迴響晶簇',   code: 'G-73', bp: { core: 'shard',    teeth: 12, sub: 6, pistons: 8, sides: 6,  tick: 0, spd: 0.88 } },
+      { id: 'pulse_cube', name: '脈衝超方體', code: 'G-74', bp: { core: 'cube',     teeth: 16, sub: 4, pistons: 8, sides: 4,  tick: 0, spd: 0.82 } },
+      // --- 9 Purple-Floor Exclusive Bosses (G-75 ~ G-83, 紫階保底，無白/藍型態) ---
+      { id: 'amethyst_wing', name: '紫晶六翼核', code: 'G-75', minRarity: 'purple', bp: { core: 'seraph',      teeth: 18, sub: 6, pistons: 6, sides: 6,  tick: 0, spd: 0.8 } },
+      { id: 'void_crown',    name: '虛空冠冕',   code: 'G-76', minRarity: 'purple', bp: { core: 'crown_halo',  teeth: 20, sub: 5, pistons: 8, sides: 8,  tick: 0, spd: 0.72 } },
+      { id: 'nebula_eye',    name: '星雲審判眼', code: 'G-77', minRarity: 'purple', bp: { core: 'voideye',     teeth: 24, sub: 6, pistons: 8, sides: 6,  tick: 0, spd: 0.78 } },
+      { id: 'rift_singul',   name: '裂隙引力盤', code: 'G-78', minRarity: 'purple', bp: { core: 'singularity', teeth: 20, sub: 4, pistons: 6, sides: 8,  tick: 0, spd: 0.9 } },
+      { id: 'astral_lotus',  name: '星辰幻蓮',   code: 'G-79', minRarity: 'purple', bp: { core: 'lotus',       teeth: 24, sub: 8, pistons: 8, sides: 10, tick: 0, spd: 0.7 } },
+      { id: 'phantom_4d',    name: '幻影超立方', code: 'G-80', minRarity: 'purple', bp: { core: 'hyper4d',     teeth: 18, sub: 6, pistons: 8, sides: 6,  tick: 0, spd: 0.86 } },
+      { id: 'abyss_ouro',    name: '深淵銜尾蛇', code: 'G-81', minRarity: 'purple', bp: { core: 'ouro',        teeth: 22, sub: 4, pistons: 6, sides: 8,  tick: 0, spd: 0.92 } },
+      { id: 'ether_nova',    name: '乙太超新星', code: 'G-82', minRarity: 'purple', bp: { core: 'nova',        teeth: 20, sub: 6, pistons: 8, sides: 8,  tick: 0, spd: 0.96 } },
+      { id: 'dusk_seraph',   name: '暮光聖環',   code: 'G-83', minRarity: 'purple', bp: { core: 'seraph',      teeth: 22, sub: 6, pistons: 8, sides: 8,  tick: 0, spd: 0.76 } },
+      // --- 7 Gold-Floor Exclusive Bosses (G-84 ~ G-90, 金階保底，無白/藍/紫型態) ---
+      { id: 'solaris_halo',  name: '熾陽日冕神', code: 'G-84', minRarity: 'gold',   bp: { core: 'crown_halo',  teeth: 24, sub: 8, pistons: 10, sides: 10, tick: 0, spd: 0.74 } },
+      { id: 'aurelia_wing',  name: '黃金熾天使', code: 'G-85', minRarity: 'gold',   bp: { core: 'seraph',      teeth: 24, sub: 6, pistons: 12, sides: 8,  tick: 0, spd: 0.82 } },
+      { id: 'imperial_orb',  name: '帝王星儀',   code: 'G-86', minRarity: 'gold',   bp: { core: 'astro',       teeth: 28, sub: 8, pistons: 12, sides: 12, tick: 0, spd: 0.65 } },
+      { id: 'gilded_hole',   name: '耀金視界核', code: 'G-87', minRarity: 'gold',   bp: { core: 'singularity', teeth: 24, sub: 6, pistons: 8,  sides: 10, tick: 0, spd: 0.88 } },
+      { id: 'scepter_12',    name: '十二聖權杖', code: 'G-88', minRarity: 'gold',   bp: { core: 'omega',       teeth: 24, sub: 8, pistons: 12, sides: 12, tick: 0, spd: 0.72 } },
+      { id: 'zenith_prism',  name: '天穹聖稜鏡', code: 'G-89', minRarity: 'gold',   bp: { core: 'prismatic_god', teeth: 24, sub: 6, pistons: 10, sides: 10, tick: 0, spd: 0.78 } },
+      { id: 'eclipse_king',  name: '金蝕君王',   code: 'G-90', minRarity: 'gold',   bp: { core: 'crown_halo',  teeth: 26, sub: 8, pistons: 12, sides: 12, tick: 0, spd: 0.7 } },
+      // --- 5 Red-Floor Exclusive Bosses (G-91 ~ G-95, 紅階保底，僅紅/彩出現) ---
+      { id: 'crimson_bh',    name: '緋紅滅世洞', code: 'G-91', minRarity: 'red',    bp: { core: 'singularity', teeth: 28, sub: 8, pistons: 12, sides: 12, tick: 0, spd: 0.96 } },
+      { id: 'scarlet_ser',   name: '赤炎審判翼', code: 'G-92', minRarity: 'red',    bp: { core: 'seraph',      teeth: 28, sub: 8, pistons: 12, sides: 10, tick: 0, spd: 0.92 } },
+      { id: 'blood_crown',   name: '猩紅神諭冠', code: 'G-93', minRarity: 'red',    bp: { core: 'crown_halo',  teeth: 30, sub: 8, pistons: 12, sides: 12, tick: 0, spd: 0.85 } },
+      { id: 'inferno_4d',    name: '煉獄超維神', code: 'G-94', minRarity: 'red',    bp: { core: 'hyper4d',     teeth: 26, sub: 8, pistons: 12, sides: 8,  tick: 0, spd: 1.02 } },
+      { id: 'apocalypse_x',  name: '終焉奇點核', code: 'G-95', minRarity: 'red',    bp: { core: 'prismatic_god', teeth: 28, sub: 8, pistons: 12, sides: 12, tick: 0, spd: 0.9 } },
+      // --- 5 Rainbow-Only Mythic Bosses (G-96 ~ G-100, 彩虹限定，完全無基礎低階型態！) ---
+      { id: 'genesis_prism', name: '創世幻彩神', code: 'G-96', minRarity: 'rainbow', bp: { core: 'prismatic_god', teeth: 32, sub: 10, pistons: 12, sides: 12, tick: 0, spd: 0.88 } },
+      { id: 'aurora_seraph', name: '極光聖天使', code: 'G-97', minRarity: 'rainbow', bp: { core: 'seraph',        teeth: 32, sub: 10, pistons: 12, sides: 12, tick: 0, spd: 0.94 } },
+      { id: 'omni_singul',   name: '萬象幻世洞', code: 'G-98', minRarity: 'rainbow', bp: { core: 'singularity',   teeth: 32, sub: 10, pistons: 12, sides: 12, tick: 0, spd: 1.0 } },
+      { id: 'celestial_crn', name: '寰宇七彩冠', code: 'G-99', minRarity: 'rainbow', bp: { core: 'crown_halo',    teeth: 32, sub: 10, pistons: 12, sides: 12, tick: 0, spd: 0.86 } },
+      { id: 'eternity_zero', name: '永恆幻世主', code: 'G-100', minRarity: 'rainbow', bp: { core: 'prismatic_god', teeth: 36, sub: 12, pistons: 14, sides: 14, tick: 0, spd: 0.98 } }
     ];
     const BOSS_BY_ID = Object.fromEntries(BOSS_TYPES.map(b => [b.id, b]));
 
@@ -5243,10 +5280,35 @@
       bossHudRafId = requestAnimationFrame(tick);
     }
 
+    function pickBossForTier(tier, avoidId = '') {
+      const rank = tier.rank || 1;
+      let eligible = BOSS_TYPES.filter(b => {
+        const minRank = (RARITY_BY_KEY[b.minRarity || 'white'] || BOSS_RARITIES[0]).rank;
+        return minRank <= rank && b.id !== avoidId;
+      });
+      if (!eligible.length) eligible = BOSS_TYPES.filter(b => b.id !== avoidId);
+      // Keep rarity probabilities strictly unchanged, while giving high-floor exclusive Bosses spotlight weight when their rare tier rolls!
+      const weights = eligible.map(b => {
+        const minRank = (RARITY_BY_KEY[b.minRarity || 'white'] || BOSS_RARITIES[0]).rank;
+        if (minRank === rank && rank >= 6) return 12;
+        if (minRank === rank && rank === 5) return 7;
+        if (minRank === rank && rank === 4) return 4.5;
+        if (minRank === rank && rank === 3) return 2.8;
+        if (minRank >= 3) return 1.8;
+        return 1;
+      });
+      const sum = weights.reduce((a, w) => a + w, 0);
+      let r = Math.random() * sum;
+      for (let i = 0; i < eligible.length; i++) {
+        r -= weights[i];
+        if (r <= 0) return eligible[i];
+      }
+      return eligible[0] || BOSS_TYPES[0];
+    }
+
     function spawnNewBoss(avoidId = '', prevSnapshot = null) {
-      const pool = BOSS_TYPES.filter(b => b.id !== avoidId);
-      const picked = pool[Math.floor(Math.random() * pool.length)] || BOSS_TYPES[0];
       const tier = rollBossRarity();
+      const picked = pickBossForTier(tier, avoidId);
       state.stats.activeBoss = {
         id: picked.id,
         rarity: tier.key,
@@ -5902,6 +5964,72 @@
           drawPolygon(ctx, 0, 0, coreR * 0.26, bp.sides || 6, -tt * 2);
           break;
         }
+        case 'seraph': {
+          const wings = 6;
+          for (let i = 0; i < wings; i++) {
+            const a = tt * 0.42 + (i * Math.PI * 2) / wings;
+            ctx.save();
+            ctx.rotate(a);
+            ctx.strokeStyle = i % 2 === 0 ? strokeCol : secColor;
+            ctx.beginPath();
+            ctx.moveTo(coreR * 0.18, 0);
+            ctx.quadraticCurveTo(coreR * 0.58, -coreR * 0.32, coreR * 1.02, 0);
+            ctx.quadraticCurveTo(coreR * 0.58, coreR * 0.32, coreR * 0.18, 0);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.strokeStyle = secColor;
+          ctx.beginPath(); ctx.arc(0, 0, coreR * 0.44, 0, Math.PI * 2); ctx.stroke();
+          drawStar(ctx, 0, 0, coreR * 0.34, coreR * 0.12, 6, -tt * 1.1);
+          break;
+        }
+        case 'crown_halo': {
+          ctx.strokeStyle = strokeCol;
+          ctx.beginPath(); ctx.arc(0, 0, coreR * 0.96, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = secColor;
+          drawStar(ctx, 0, 0, coreR * 1.02, coreR * 0.68, bp.sides || 10, tt * 0.35);
+          ctx.strokeStyle = strokeCol;
+          drawPolygon(ctx, 0, 0, coreR * 0.58, bp.sides || 10, -tt * 0.65);
+          for (let i = 0; i < 4; i++) {
+            const a = tt * 0.8 + (i * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * coreR * 0.78, Math.sin(a) * coreR * 0.78, coreR * 0.09, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          drawStar(ctx, 0, 0, coreR * 0.32, coreR * 0.14, 4, tt * 1.4);
+          break;
+        }
+        case 'singularity': {
+          // Tilted accretion disk ellipses + event horizon ring
+          for (let i = 0; i < 3; i++) {
+            ctx.save();
+            ctx.rotate(tt * (i % 2 === 0 ? 0.55 : -0.45) + i * 0.55);
+            ctx.strokeStyle = i === 1 ? secColor : strokeCol;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, coreR * (0.98 - i * 0.14), coreR * (0.32 + i * 0.08), 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.strokeStyle = secColor;
+          ctx.beginPath(); ctx.arc(0, 0, coreR * 0.36, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = strokeCol;
+          ctx.beginPath(); ctx.arc(0, 0, coreR * 0.16, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'prismatic_god': {
+          // Mythic multi-dimensional nested prism star
+          const n = Math.min(12, Math.max(8, bp.sides || 12));
+          drawStar(ctx, 0, 0, coreR * 1.04, coreR * 0.44, n, tt * 0.4);
+          ctx.strokeStyle = secColor;
+          drawStar(ctx, 0, 0, coreR * 0.86, coreR * 0.32, Math.max(6, Math.floor(n / 2)), -tt * 0.75);
+          ctx.strokeStyle = strokeCol;
+          drawPolygon(ctx, 0, 0, coreR * 0.68, n, tt * 0.25);
+          ctx.strokeStyle = secColor;
+          drawPolygon(ctx, 0, 0, coreR * 0.42, 6, -tt * 1.2);
+          ctx.strokeStyle = strokeCol;
+          ctx.beginPath(); ctx.arc(0, 0, coreR * 0.24, 0, Math.PI * 2); ctx.stroke();
+          break;
+        }
         case 'omega':
         default: {
           drawStar(ctx, 0, 0, coreR * 0.98, coreR * 0.62, bp.sides || 12, tt * 0.35);
@@ -6308,7 +6436,8 @@
       const list = BOSS_TYPES.filter(b => {
         if (filterKey === 'all') return true;
         const e = codex[b.id];
-        return e && e.rarities && e.rarities[filterKey] > 0;
+        if (e && e.rarities && e.rarities[filterKey] > 0) return true;
+        return b.minRarity === filterKey;
       });
 
       if (!list.length) {
@@ -6317,6 +6446,7 @@
       }
 
       const eqAv = getValidEquippedAvatar();
+      const floorLabelMap = { purple: '🟣 紫階保底', gold: '🟡 金階保底', red: '🔴 紅階保底', rainbow: '🌈 彩虹限定' };
 
       grid.innerHTML = list.map(b => {
         const entry = codex[b.id];
@@ -6325,6 +6455,10 @@
         const isEquipped = !!(unlocked && eqAv && eqAv.bossId === b.id);
         const displayRarity = isEquipped ? eqAv.rarity : hi;
         const tier = RARITY_BY_KEY[displayRarity] || BOSS_RARITIES[0];
+        const minKey = b.minRarity || '';
+        const floorBadge = (minKey && floorLabelMap[minKey])
+          ? `<span class="rarity-tag rarity-${minKey}" style="font-size:0.64rem;">${floorLabelMap[minKey]}</span>`
+          : '';
         const pipsHtml = unlocked
           ? BOSS_RARITIES.filter(r => entry.rarities && entry.rarities[r.key] > 0).map(r => {
               const bg = r.key === 'rainbow'
@@ -6336,19 +6470,20 @@
           : '';
 
         return `
-          <div class="boss-card ${unlocked ? 'tier-' + displayRarity : 'locked'}${isEquipped ? ' is-equipped' : ''}">
+          <div class="boss-card ${unlocked ? 'tier-' + displayRarity : ('locked' + (minKey ? ' tier-' + minKey : ''))}${isEquipped ? ' is-equipped' : ''}">
             <canvas class="boss-mini-cv" width="60" height="60" data-shape="${b.id}" data-tier="${unlocked ? displayRarity : 'locked'}"></canvas>
             <div style="font-size:0.84rem; font-weight:800; color:${unlocked ? 'var(--text-main)' : 'var(--text-muted)'};">
               ${unlocked ? escHtml(b.name) : '???'}
             </div>
             ${unlocked
               ? `<span class="rarity-tag rarity-${displayRarity}">${tier.fullLabel}</span>
+                 ${floorBadge}
                  <div class="boss-pips">${pipsHtml}</div>
                  <div style="font-size:0.7rem; color:var(--text-sub); font-family:var(--font-mono);">討伐 ${entry.count} 次</div>
                  <button class="btn btn-sm ${isEquipped ? 'btn-green' : 'btn-ghost'} act-equip-boss" data-boss="${b.id}" data-rarity="${displayRarity}" style="padding:2px 7px; font-size:0.72rem; margin-top:2px;">
                    ${isEquipped ? '✅ 頭像中' : '👤 設為頭像'}
                  </button>`
-              : `<span style="font-size:0.72rem; color:var(--text-muted);">未收錄</span>`
+              : `${floorBadge}<span style="font-size:0.72rem; color:var(--text-muted);">未收錄</span>`
             }
           </div>
         `;
