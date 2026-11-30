@@ -1630,6 +1630,78 @@
       box-shadow: none;
     }
 
+    /* Rainbow Mythic Boss Entrance Overlay (2.6s <= 3s, blocks input during reveal) */
+    .rainbow-intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 400;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(28, 12, 54, 0.94), rgba(5, 6, 16, 0.98) 72%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      pointer-events: auto;
+      user-select: none;
+      overflow: hidden;
+    }
+    .rainbow-intro-overlay.show {
+      display: flex;
+    }
+    .rainbow-intro-overlay.visible {
+      opacity: 1;
+    }
+    #rainbowIntroCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .rainbow-intro-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 16px;
+      margin-top: 175px;
+      animation: rainbowTextPop 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) forwards;
+    }
+    .rainbow-intro-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #00f3ff;
+      text-shadow: 0 0 12px rgba(0, 243, 255, 0.85);
+      margin-bottom: 6px;
+    }
+    .rainbow-intro-title {
+      font-size: clamp(1.7rem, 7vw, 2.5rem);
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, #ff0080, #ffae00, #ffe600, #00ff9d, #00e5ff, #c084fc, #ff0080);
+      background-size: 260% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: neonFlow 1.6s linear infinite;
+      filter: drop-shadow(0 0 18px rgba(255, 0, 200, 0.65));
+      margin-bottom: 6px;
+    }
+    .rainbow-intro-sub {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.55);
+    }
+    @keyframes rainbowTextPop {
+      0% { opacity: 0; transform: scale(0.75) translateY(16px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
     /* 6 Rarity Tiers */
     .rarity-tag {
       display: inline-flex;
@@ -1877,6 +1949,14 @@
 </head>
 <body>
   <canvas id="bossBackdropCanvas" aria-hidden="true"></canvas>
+  <div class="rainbow-intro-overlay" id="rainbowIntroOverlay" aria-live="assertive">
+    <canvas id="rainbowIntroCanvas" aria-hidden="true"></canvas>
+    <div class="rainbow-intro-content">
+      <div class="rainbow-intro-kicker">⚡ 0.02% MYTHIC ANOMALY DETECTED ⚡</div>
+      <div class="rainbow-intro-title">🌈 彩虹・幻世降臨</div>
+      <div class="rainbow-intro-sub" id="rainbowIntroSub">幾何核心 (G-01) // 4200 HP</div>
+    </div>
+  </div>
   <div class="toast-wrap" id="toastWrap"></div>
 
   <div class="app-shell">
@@ -2790,6 +2870,24 @@
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
           osc.start(now);
           osc.stop(now + 0.15);
+        } else if (type === 'rainbow') {
+          osc.disconnect();
+          const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5];
+          notes.forEach((freq, idx) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = idx % 2 === 0 ? 'triangle' : 'sine';
+            const t0 = now + idx * 0.095;
+            o.frequency.setValueAtTime(freq, t0);
+            o.frequency.exponentialRampToValueAtTime(freq * 1.025, t0 + 0.48);
+            g.gain.setValueAtTime(0.001, t0);
+            g.gain.linearRampToValueAtTime(0.13, t0 + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.62);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(t0);
+            o.stop(t0 + 0.65);
+          });
         }
       } catch (_) {}
     }
@@ -4902,8 +5000,126 @@
       lastCy: 480,
       particles: [],
       rings: [],
-      floats: []
+      floats: [],
+      transition: null // { startTs, outDur, inDur, oldId, oldColor, oldSec }
     };
+
+    let rainbowIntroRaf = null;
+    let rainbowIntroTimers = [];
+
+    function playRainbowEntrance(meta, tier) {
+      if (state.stats.bossEnabled === false) return;
+      const overlay = document.getElementById('rainbowIntroOverlay');
+      const cv = document.getElementById('rainbowIntroCanvas');
+      const subEl = document.getElementById('rainbowIntroSub');
+      if (!overlay || !cv) return;
+
+      // Cancel any previous timer/RAF safely
+      rainbowIntroTimers.forEach(t => clearTimeout(t));
+      rainbowIntroTimers = [];
+      if (rainbowIntroRaf) { cancelAnimationFrame(rainbowIntroRaf); rainbowIntroRaf = null; }
+
+      // Pause input/keyboard during the 2.6s mythic reveal (strictly < 3s)
+      state.quiz.rainbowLock = true;
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      if (subEl) {
+        subEl.textContent = `${meta.name} (${meta.code}) // ${tier.hp} HP・${tier.turns} 回合`;
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      cv.width = Math.floor(window.innerWidth * dpr);
+      cv.height = Math.floor(window.innerHeight * dpr);
+      const ctx = cv.getContext('2d');
+
+      overlay.classList.add('show');
+      requestAnimationFrame(() => overlay.classList.add('visible'));
+      playSfx('rainbow');
+
+      const tStart = performance.now();
+      const totalMs = 2600;
+
+      function frame(now) {
+        const elapsed = now - tStart;
+        const p = Math.min(1, elapsed / totalMs);
+        const w = cv.width;
+        const h = cv.height;
+        const cx = w * 0.5;
+        const cy = h * 0.42;
+        const tSec = elapsed * 0.001;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Rotating prismatic light rays
+        ctx.save();
+        ctx.translate(cx, cy);
+        const rayCount = 16;
+        for (let i = 0; i < rayCount; i++) {
+          const ang = (i * Math.PI * 2) / rayCount + tSec * 0.55;
+          const hue = (i * 24 + tSec * 180) % 360;
+          ctx.save();
+          ctx.rotate(ang);
+          const grad = ctx.createLinearGradient(0, 0, Math.max(w, h) * 0.65, 0);
+          grad.addColorStop(0, `hsla(${hue}, 100%, 66%, 0.42)`);
+          grad.addColorStop(1, `hsla(${hue}, 100%, 66%, 0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.max(w, h) * 0.65, -24 * dpr);
+          ctx.lineTo(Math.max(w, h) * 0.65, 24 * dpr);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Expanding chromatic shockwave rings
+        for (let k = 0; k < 3; k++) {
+          const rp = (p * 2.2 - k * 0.22) % 1;
+          if (rp > 0) {
+            ctx.save();
+            ctx.strokeStyle = `hsl(${(tSec * 220 + k * 110) % 360}, 100%, 66%)`;
+            ctx.lineWidth = (4 - rp * 3) * dpr;
+            ctx.globalAlpha = (1 - rp) * 0.75;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rp * Math.min(w, h) * 0.55, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Spring-scaled live spinning Rainbow BOSS preview at center
+        const entry = Math.min(1, elapsed / 620);
+        const overshoot = entry < 1
+          ? (1 - Math.pow(1 - entry, 3)) * (1 + Math.sin(entry * Math.PI) * 0.16)
+          : 1 + Math.sin(tSec * 4.5) * 0.04;
+        const bossR = Math.min(w, h) * 0.2 * overshoot;
+        const hue = (tSec * 190) % 360;
+        const prim = `hsl(${hue}, 100%, 65%)`;
+        const sec = `hsl(${(hue + 145) % 360}, 100%, 65%)`;
+
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, elapsed / 240);
+        drawGeometryBoss(ctx, cx, cy, bossR, meta.id, prim, sec, tSec * 1.8, elapsed < 260 ? 1 - elapsed / 260 : 0, true);
+        ctx.restore();
+
+        if (elapsed < totalMs) {
+          rainbowIntroRaf = requestAnimationFrame(frame);
+        }
+      }
+      rainbowIntroRaf = requestAnimationFrame(frame);
+
+      rainbowIntroTimers.push(setTimeout(() => {
+        overlay.classList.remove('visible');
+      }, 2300));
+
+      rainbowIntroTimers.push(setTimeout(() => {
+        if (rainbowIntroRaf) { cancelAnimationFrame(rainbowIntroRaf); rainbowIntroRaf = null; }
+        overlay.classList.remove('show', 'visible');
+        state.quiz.rainbowLock = false;
+      }, totalMs));
+    }
 
     function rollBossRarity() {
       const total = BOSS_RARITIES.reduce((s, r) => s + r.weight, 0);
@@ -4925,7 +5141,7 @@
       return gates; // descending order, e.g. [240, 120] for 360 HP / 3 segments
     }
 
-    function spawnNewBoss(avoidId = '') {
+    function spawnNewBoss(avoidId = '', prevSnapshot = null) {
       const pool = BOSS_TYPES.filter(b => b.id !== avoidId);
       const picked = pool[Math.floor(Math.random() * pool.length)] || BOSS_TYPES[0];
       const tier = rollBossRarity();
@@ -4938,7 +5154,20 @@
         maxTurns: tier.turns,
         segments: tier.segments || 2
       };
+      if (prevSnapshot && prevSnapshot.oldId) {
+        bossFx.transition = {
+          startTs: performance.now(),
+          outDur: 420,
+          inDur: 580,
+          oldId: prevSnapshot.oldId,
+          oldColor: prevSnapshot.oldColor || '#00f3ff',
+          oldSec: prevSnapshot.oldSec || '#ff00c8'
+        };
+      }
       updateBossMiniHud();
+      if (tier.key === 'rainbow' && prevSnapshot) {
+        playRainbowEntrance(picked, tier);
+      }
     }
 
     // Lowered combo bonus: +10% per streak (still rewards streaks without trivializing rare bosses)
@@ -5110,7 +5339,7 @@
             ? `・🛡️滿卡自動轉為 🔥+${overflow} 連勝`
             : `・🛡️保勝卡 +1 (${state.stats.shieldCards}/3)`;
           showToast(`🏆 擊破並收錄 [${tier.label}] ${meta.name} (+${tier.xp} XP${cardNote})`, 'success');
-          spawnNewBoss(b.id);
+          spawnNewBoss(b.id, { oldId: b.id, oldColor: pColor, oldSec: '#ff00c8' });
           return;
         }
       }
@@ -5118,7 +5347,7 @@
       if (b.turnsLeft <= 0 && b.hp > 0) {
         bossFx.fadeOut = 1;
         showToast(`💨 [${tier.label}] ${meta.name} 回合耗盡消失（未收錄）`, 'warn');
-        spawnNewBoss(b.id);
+        spawnNewBoss(b.id, { oldId: b.id, oldColor: tier.color, oldSec: '#94a3b8' });
         return;
       }
 
@@ -5689,12 +5918,67 @@
           ctx.restore();
         }
 
-        // Draw Massive Upper-Half Boss
-        ctx.save();
+        // Draw Massive Upper-Half Boss (with smooth non-blocking defeat -> next Boss transition!)
+        const tr = bossFx.transition;
         const targetAlpha = onQuizTab ? 0.94 : 0.22;
-        ctx.globalAlpha = Math.max(0.14, targetAlpha - bossFx.fadeOut * 0.55);
-        drawGeometryBoss(ctx, cx, cy, pulseR, b.id, primary, secondary, t, bossFx.hitFlash, enraged);
-        ctx.restore();
+        if (tr) {
+          const el = now - tr.startTs;
+          const totalDur = tr.outDur + tr.inDur;
+          if (el < tr.outDur) {
+            // Phase 1: Old Boss shatters & dissolves upward
+            const p = el / tr.outDur;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, targetAlpha * (1 - p));
+            drawGeometryBoss(ctx, cx, cy - p * 26 * dpr, pulseR * (1 + p * 0.26), tr.oldId, tr.oldColor, tr.oldSec, t + p * 2.5, 1 - p * 0.5, true);
+            ctx.restore();
+
+            // Horizon transition flash pulse
+            ctx.save();
+            ctx.strokeStyle = tr.oldColor;
+            ctx.shadowColor = tr.oldColor;
+            ctx.shadowBlur = 24;
+            ctx.globalAlpha = Math.sin(p * Math.PI) * 0.9;
+            ctx.lineWidth = (2 + Math.sin(p * Math.PI) * 5) * dpr;
+            ctx.beginPath();
+            ctx.moveTo(w * (0.5 - p * 0.45), horizonY - 2 * dpr);
+            ctx.lineTo(w * (0.5 + p * 0.45), horizonY - 2 * dpr);
+            ctx.stroke();
+            ctx.restore();
+          } else if (el < totalDur) {
+            // Phase 2: New Boss rises majestically from beneath the horizon
+            const p = (el - tr.outDur) / tr.inDur;
+            const ease = 1 - Math.pow(1 - p, 3);
+            const riseY = (1 - ease) * pulseR * 0.92;
+            const scaleIn = 0.72 + 0.28 * ease;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0.08, targetAlpha * ease);
+            drawGeometryBoss(ctx, cx, cy + riseY, pulseR * scaleIn, b.id, primary, secondary, t, (1 - ease) * 0.45, enraged);
+            ctx.restore();
+
+            // Rising warp ring along horizon
+            ctx.save();
+            ctx.strokeStyle = primary;
+            ctx.shadowColor = primary;
+            ctx.shadowBlur = 18;
+            ctx.globalAlpha = (1 - p) * 0.75;
+            ctx.lineWidth = 2.4 * dpr;
+            ctx.beginPath();
+            ctx.ellipse(cx, horizonY - 4 * dpr, pulseR * (0.4 + ease * 0.7), 12 * dpr * (1 - p * 0.6), 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            bossFx.transition = null;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0.14, targetAlpha - bossFx.fadeOut * 0.55);
+            drawGeometryBoss(ctx, cx, cy, pulseR, b.id, primary, secondary, t, bossFx.hitFlash, enraged);
+            ctx.restore();
+          }
+        } else {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0.14, targetAlpha - bossFx.fadeOut * 0.55);
+          drawGeometryBoss(ctx, cx, cy, pulseR, b.id, primary, secondary, t, bossFx.hitFlash, enraged);
+          ctx.restore();
+        }
 
         // Smooth mist feather right along the bottom edge (dark mode only)
         if (!document.body.classList.contains('theme-light')) {
@@ -6970,6 +7254,7 @@
 
       // Keyboard shortcuts for MC & Flashcard
       const onKeyDown = (e) => {
+        if (state.quiz.rainbowLock) return;
         const activeTag = (document.activeElement && document.activeElement.tagName) || '';
         if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
         const quizActive = document.getElementById('tab-quiz').classList.contains('active');
