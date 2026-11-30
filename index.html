@@ -5186,8 +5186,8 @@
       const now0 = performance.now();
       bossHudAnim = {
         startTs: now0 + delayMs,
-        hpDur: 780,
-        nameDur: 860,
+        hpDur: 1250,
+        nameDur: 1380,
         targetName,
         maxHp
       };
@@ -5259,8 +5259,9 @@
       if (prevSnapshot && prevSnapshot.oldId) {
         bossFx.transition = {
           startTs: performance.now(),
-          outDur: 420,
-          inDur: 580,
+          outDur: 720,
+          gapDur: 340,
+          inDur: 1350,
           oldId: prevSnapshot.oldId,
           oldColor: prevSnapshot.oldColor || '#00f3ff',
           oldSec: prevSnapshot.oldSec || '#ff00c8'
@@ -5268,10 +5269,10 @@
       }
       updateBossMiniHud();
       if (tier.key === 'rainbow' && prevSnapshot) {
-        playRainbowEntrance(picked, tier);
-        startBossHudIntroAnim(picked.name, tier.hp, 2250);
+        setTimeout(() => playRainbowEntrance(picked, tier), 680);
+        startBossHudIntroAnim(picked.name, tier.hp, 2900);
       } else {
-        startBossHudIntroAnim(picked.name, tier.hp, prevSnapshot ? 320 : 0);
+        startBossHudIntroAnim(picked.name, tier.hp, prevSnapshot ? 1060 : 0);
       }
     }
 
@@ -6024,52 +6025,70 @@
           ctx.restore();
         }
 
-        // Draw Massive Upper-Half Boss (with smooth non-blocking defeat -> next Boss transition!)
+        // Draw Massive Upper-Half Boss (3-phase: old vanishes completely -> brief horizon pulse -> new Boss slowly rises!)
         const tr = bossFx.transition;
         const targetAlpha = onQuizTab ? 0.94 : 0.22;
+        let showNewNameplate = true;
         if (tr) {
           const el = now - tr.startTs;
-          const totalDur = tr.outDur + tr.inDur;
-          if (el < tr.outDur) {
-            // Phase 1: Old Boss shatters & dissolves upward
+          const gapStart = tr.outDur;
+          const inStart = tr.outDur + (tr.gapDur || 0);
+          const totalDur = inStart + tr.inDur;
+          if (el < gapStart) {
+            // Phase 1: Old Boss shatters & completely dissolves out
+            showNewNameplate = false;
             const p = el / tr.outDur;
+            const fadeEase = Math.pow(1 - p, 1.6);
             ctx.save();
-            ctx.globalAlpha = Math.max(0, targetAlpha * (1 - p));
-            drawGeometryBoss(ctx, cx, cy - p * 26 * dpr, pulseR * (1 + p * 0.26), tr.oldId, tr.oldColor, tr.oldSec, t + p * 2.5, 1 - p * 0.5, true);
+            ctx.globalAlpha = Math.max(0, targetAlpha * fadeEase);
+            drawGeometryBoss(ctx, cx, cy - p * 30 * dpr, pulseR * (1 + p * 0.24), tr.oldId, tr.oldColor, tr.oldSec, t + p * 2.2, (1 - p) * 0.7, true);
             ctx.restore();
 
-            // Horizon transition flash pulse
             ctx.save();
             ctx.strokeStyle = tr.oldColor;
             ctx.shadowColor = tr.oldColor;
-            ctx.shadowBlur = 24;
-            ctx.globalAlpha = Math.sin(p * Math.PI) * 0.9;
-            ctx.lineWidth = (2 + Math.sin(p * Math.PI) * 5) * dpr;
+            ctx.shadowBlur = 22;
+            ctx.globalAlpha = Math.sin(p * Math.PI) * 0.82;
+            ctx.lineWidth = (1.5 + Math.sin(p * Math.PI) * 4.5) * dpr;
             ctx.beginPath();
             ctx.moveTo(w * (0.5 - p * 0.45), horizonY - 2 * dpr);
             ctx.lineTo(w * (0.5 + p * 0.45), horizonY - 2 * dpr);
             ctx.stroke();
             ctx.restore();
-          } else if (el < totalDur) {
-            // Phase 2: New Boss rises majestically from beneath the horizon
-            const p = (el - tr.outDur) / tr.inDur;
-            const ease = 1 - Math.pow(1 - p, 3);
-            const riseY = (1 - ease) * pulseR * 0.92;
-            const scaleIn = 0.72 + 0.28 * ease;
-            ctx.save();
-            ctx.globalAlpha = Math.max(0.08, targetAlpha * ease);
-            drawGeometryBoss(ctx, cx, cy + riseY, pulseR * scaleIn, b.id, primary, secondary, t, (1 - ease) * 0.45, enraged);
-            ctx.restore();
-
-            // Rising warp ring along horizon
+          } else if (el < inStart) {
+            // Phase 2: Old Boss is 100% gone — brief empty horizon charge before next Boss emerges
+            showNewNameplate = false;
+            const gp = (el - gapStart) / Math.max(1, tr.gapDur);
             ctx.save();
             ctx.strokeStyle = primary;
             ctx.shadowColor = primary;
             ctx.shadowBlur = 18;
-            ctx.globalAlpha = (1 - p) * 0.75;
-            ctx.lineWidth = 2.4 * dpr;
+            ctx.globalAlpha = Math.sin(gp * Math.PI) * 0.7;
+            ctx.lineWidth = 2.2 * dpr;
             ctx.beginPath();
-            ctx.ellipse(cx, horizonY - 4 * dpr, pulseR * (0.4 + ease * 0.7), 12 * dpr * (1 - p * 0.6), 0, 0, Math.PI * 2);
+            ctx.moveTo(w * (0.5 - gp * 0.36), horizonY - 1 * dpr);
+            ctx.lineTo(w * (0.5 + gp * 0.36), horizonY - 1 * dpr);
+            ctx.stroke();
+            ctx.restore();
+          } else if (el < totalDur) {
+            // Phase 3: New Boss rises slowly & majestically from beneath the horizon
+            const p = (el - inStart) / tr.inDur;
+            const ease = 1 - Math.pow(1 - p, 3);
+            const riseY = (1 - ease) * pulseR * 1.12;
+            const scaleIn = 0.68 + 0.32 * ease;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0.03, targetAlpha * ease);
+            drawGeometryBoss(ctx, cx, cy + riseY, pulseR * scaleIn, b.id, primary, secondary, t, (1 - ease) * 0.35, enraged);
+            ctx.restore();
+
+            ctx.save();
+            ctx.strokeStyle = primary;
+            ctx.shadowColor = primary;
+            ctx.shadowBlur = 18;
+            ctx.globalAlpha = (1 - p) * 0.72;
+            ctx.lineWidth = 2.2 * dpr;
+            ctx.beginPath();
+            ctx.ellipse(cx, horizonY - 4 * dpr, pulseR * (0.35 + ease * 0.72), 12 * dpr * (1 - p * 0.55), 0, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
           } else {
@@ -6110,14 +6129,16 @@
           ctx.lineTo(w * 0.92, horizonY);
           ctx.stroke();
 
-          const fontSize = Math.max(11, Math.round(12.5 * dpr));
-          ctx.font = `900 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.fillStyle = primary;
-          ctx.globalAlpha = 0.96;
-          const statusTag = enraged ? ' 🔥狂暴' : '';
-          const liveName = getLiveBossDisplayName(meta.name, now);
-          ctx.fillText(`[${tier.label}] ${liveName} (${meta.code})${statusTag}`, w * 0.5, horizonY - 8 * dpr);
+          if (showNewNameplate) {
+            const fontSize = Math.max(11, Math.round(12.5 * dpr));
+            ctx.font = `900 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = primary;
+            ctx.globalAlpha = 0.96;
+            const statusTag = enraged ? ' 🔥狂暴' : '';
+            const liveName = getLiveBossDisplayName(meta.name, now);
+            ctx.fillText(`[${tier.label}] ${liveName} (${meta.code})${statusTag}`, w * 0.5, horizonY - 8 * dpr);
+          }
           ctx.restore();
         }
 
